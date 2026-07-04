@@ -44,6 +44,15 @@ const config = [
       '@typescript-eslint/no-namespace': 'off',
     },
   },
+  {
+    // React Router が生成する `./+types/*` の import はルートファイル名由来の
+    // ドット (app._index / auth.$ など) を含む。`.react-router/` が未生成だと
+    // import-x がこれを拡張子と誤認して誤検知するため、ルートファイルでは外す。
+    files: ['app/routes/**'],
+    rules: {
+      'import-x/extensions': 'off',
+    },
+  },
   // フォーマットは Prettier に完全に委譲し、競合するルールを最後に無効化する。
   // shopifyEslintPlugin.configs.prettier は ESLint 内で Prettier を実行する
   // (eslint-plugin-prettier) 構成のため使わない。
