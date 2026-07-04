@@ -1,0 +1,20 @@
+node_modules
+.DS_Store
+
+/build
+/dist
+/.cache
+
+.env
+.env.*
+.dev.vars
+
+# React Router / Cloudflare Workers
+/.react-router
+/.wrangler
+
+# Shopify
+.shopify
+
+# GraphQL Codegen (型定義はコミットし、スキーマ JSON は除外する)
+app/types/*.schema.json

@@ -1,0 +1,32 @@
+# Shopify CLI 用のアプリ設定。
+# 新規プロジェクトでは `shopify app config link` で実アプリと紐付けるか、
+# REPLACE_WITH_ で始まる placeholder を実際の値に置き換える。
+# https://shopify.dev/docs/apps/build/cli-for-apps/app-configuration
+
+client_id = "REPLACE_WITH_YOUR_SHOPIFY_API_KEY"
+name = "__PROJECT_NAME__"
+handle = "__PROJECT_NAME__"
+application_url = "https://__PROJECT_NAME__.workers.dev"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+include_config_on_deploy = true
+
+[access_scopes]
+# wrangler.jsonc の vars.SCOPES と必ず一致させる。
+scopes = "write_products"
+
+[auth]
+redirect_urls = ["https://__PROJECT_NAME__.workers.dev/auth/callback"]
+
+[webhooks]
+# app/shopify.server.ts の apiVersion と合わせて更新する。
+api_version = "2026-04"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/webhooks"
+
+[pos]
+embedded = false
