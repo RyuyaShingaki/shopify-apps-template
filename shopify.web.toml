@@ -1,0 +1,11 @@
+# `shopify app dev` が web プロセスを起動するための設定。
+# CLI はトンネルを張り、SHOPIFY_API_KEY / SHOPIFY_API_SECRET / SCOPES /
+# SHOPIFY_APP_URL (または HOST) / PORT を環境変数としてコマンドに渡す。
+# Workers ランタイムは process.env を参照しないため、predev で .dev.vars に橋渡しする。
+name = "app"
+roles = ["frontend", "backend"]
+webhooks_path = "/webhooks"
+
+[commands]
+predev = "node scripts/sync-dev-vars.mjs"
+dev = "npm exec react-router dev"

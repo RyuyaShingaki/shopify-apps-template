@@ -3,7 +3,7 @@ import { ApiType, shopifyApiProject } from '@shopify/api-codegen-preset';
 // Admin GraphQL の型生成設定。`npm run graphql-codegen` で
 // `app/types/admin.generated.d.ts` を生成し、`admin.graphql()` のレスポンスを型付けする。
 // apiVersion は app/shopify.server.ts の ApiVersion と合わせて更新する。
-const apiVersion = '2026-04';
+const apiVersion = '2026-07';
 
 const config = {
   schema: `https://shopify.dev/admin-graphql-direct-proxy/${apiVersion}`,

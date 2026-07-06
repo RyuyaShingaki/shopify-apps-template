@@ -22,10 +22,10 @@ redirect_urls = ["https://shopify-apps-template.workers.dev/auth/callback"]
 
 [webhooks]
 # app/shopify.server.ts の apiVersion と合わせて更新する。
-api_version = "2026-04"
+api_version = "2026-07"
 
   [[webhooks.subscriptions]]
-  topics = ["app/uninstalled"]
+  topics = ["app/uninstalled", "app/scopes_update"]
   uri = "/webhooks"
 
 [pos]

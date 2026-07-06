@@ -7,22 +7,19 @@ paths: ["eslint.config.*", ".eslintrc.*", ".eslintrc.js", ".eslintrc.ts", ".esli
 
 ## 設定フォーマット
 
-- ESLint v9 以降の **Flat Config**（`eslint.config.ts` / `eslint.config.js`）を使用する
-- レガシー形式（`.eslintrc.*`）は使用禁止
+- ESLint v9 以降の **Flat Config** (`eslint.config.ts` / `eslint.config.js`) を使用する
+- レガシー形式 (`.eslintrc.*`) は使用禁止
 
 ## 必須プラグイン
 
-- `@shopify/eslint-plugin` — Shopify アプリ固有のルールセット
-- `eslint-plugin-jsx-a11y` — Polaris コンポーネントのアクセシビリティ担保
-- `eslint-plugin-react` / `eslint-plugin-react-hooks` — React / Remix 向け
-- `@typescript-eslint/eslint-plugin` — TypeScript ルール
+- `@shopify/eslint-plugin` — Shopify 推奨ルールセット (typescript / react 設定に react-hooks・jsx-a11y・typescript-eslint を含む)
 
 ## ルール選択方針
 
-- `@shopify/eslint-plugin` の推奨設定（`plugin:@shopify/typescript`）をベースにする
+- `@shopify/eslint-plugin` の flat config (`shopifyEslintPlugin.configs.typescript` / `.react`) をベースにする
 - ルールを個別に無効化する場合は、その理由をコメントで必ず記載する
 - `warn` より `error` を優先し、CI で確実に検知できるようにする
-- `no-console` は `error`。ロギングは専用ユーティリティを使う
+- `no-console` は `error`。SSR 中のエラーロギングなど意図的な使用は行単位で disable し理由を書く
 
 ## Prettier との共存
 
@@ -31,8 +28,8 @@ paths: ["eslint.config.*", ".eslintrc.*", ".eslintrc.js", ".eslintrc.ts", ".esli
 
 ## ignore パターン
 
-- `node_modules`, `build`, `.cache`, `public/build` は必ず ignore に含める
-- Shopify CLI が生成する自動生成ファイル（`app/shopify.server.ts` 等）は適宜 ignore する
+- `node_modules`, `build`, `.react-router`, `.wrangler` は必ず ignore に含める
+- 自動生成物 (`app/types/`, `worker-configuration.d.ts`, `drizzle/migrations/`) も ignore する
 
 ## CI との連携
 

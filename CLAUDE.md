@@ -25,17 +25,17 @@ Shopify アプリ (カスタムアプリ含む) を **Cloudflare Workers** 上�
 
 ## 技術スタック
 
-| 領域 | 採用技術 |
-|---|---|
-| フレームワーク | React Router v7 (Framework Mode) |
-| ホスティング | Cloudflare Workers (`workers/app.ts`) |
-| DB / ORM | Cloudflare D1 (SQLite) + Drizzle ORM (`drizzle-orm/d1`) |
-| 認証 | `@shopify/shopify-app-react-router` (OAuth。セッションは D1 保存) |
-| UI | Shopify Polaris Web Components (`s-*`) + App Bridge |
-| API | Shopify Admin GraphQL API (`@shopify/api-codegen-preset` で型生成) |
-| テスト | Vitest + `@cloudflare/vitest-pool-workers` (Workers ランタイム上で実行) |
-| Lint / Format | ESLint (flat config、`@shopify/eslint-plugin`) + Prettier |
-| CI | GitHub Actions (`.github/workflows/ci.yml`。lint / typecheck / test / build) |
+| 領域           | 採用技術                                                                     |
+| -------------- | ---------------------------------------------------------------------------- |
+| フレームワーク | React Router v7 (Framework Mode)                                             |
+| ホスティング   | Cloudflare Workers (`workers/app.ts`)                                        |
+| DB / ORM       | Cloudflare D1 (SQLite) + Drizzle ORM (`drizzle-orm/d1`)                      |
+| 認証           | `@shopify/shopify-app-react-router` (OAuth。セッションは D1 保存)            |
+| UI             | Shopify Polaris Web Components (`s-*`) + App Bridge                          |
+| API            | Shopify Admin GraphQL API (`@shopify/api-codegen-preset` で型生成)           |
+| テスト         | Vitest + `@cloudflare/vitest-pool-workers` (Workers ランタイム上で実行)      |
+| Lint / Format  | ESLint (flat config、`@shopify/eslint-plugin`) + Prettier                    |
+| CI             | GitHub Actions (`.github/workflows/ci.yml`。lint / typecheck / test / build) |
 
 ## AI 開発支援 (Shopify AI Toolkit)
 
@@ -60,6 +60,6 @@ npm run test              # Vitest (Workers ランタイム上で実行)
 npm run graphql-codegen   # Admin GraphQL の型生成 (app/types/)
 npm run db:generate       # スキーマからマイグレーション生成 (Drizzle)
 npm run db:migrate:local  # ローカル D1 にマイグレーション適用
-shopify app dev           # Shopify CLI 経由の開発サーバー起動 (拡張を含む場合)
+shopify app dev           # 管理画面 iframe での確認 (トンネル + .dev.vars 自動同期。拡張も同時起動)
 shopify app deploy        # 拡張・アプリ設定のデプロイ
 ```

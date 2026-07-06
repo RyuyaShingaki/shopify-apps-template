@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+} from 'react-router';
 
 import type { Route } from './+types/root';
 
@@ -9,6 +16,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* App Bridge / Polaris Web Components を CDN から読み込むため事前接続する */}
+        <link rel="preconnect" href="https://cdn.shopify.com/" />
         <Meta />
         <Links />
       </head>
@@ -26,11 +35,22 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const message = error instanceof Error ? error.message : '予期しないエラーが発生しました。';
+  if (isRouteErrorResponse(error)) {
+    return (
+      <main>
+        <h1>{error.status}</h1>
+        <p>{error.statusText || 'ページを表示できません。'}</p>
+      </main>
+    );
+  }
+
+  // 内部実装の詳細をユーザーに見せないため、想定外のエラーはログにのみ出力する。
+  // eslint-disable-next-line no-console
+  console.error(error);
   return (
     <main>
       <h1>エラー</h1>
-      <p>{message}</p>
+      <p>予期しないエラーが発生しました。</p>
     </main>
   );
 }

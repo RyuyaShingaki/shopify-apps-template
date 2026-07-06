@@ -23,6 +23,8 @@ export default async function handleRequest(
   const body = await renderToReadableStream(
     <ServerRouter context={routerContext} url={request.url} />,
     {
+      // クライアントが切断したらレンダリングを中断する。
+      signal: request.signal,
       onError(error: unknown) {
         statusCode = 500;
         if (shellRendered) {

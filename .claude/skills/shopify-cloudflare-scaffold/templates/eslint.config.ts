@@ -32,9 +32,27 @@ const config = [
   {
     // 設定ファイルはライブラリが指定するキー名 (kebab-case / snake_case 等) を
     // そのまま使う必要があるため、命名規約チェックを外す。
+    // vite.config.ts は shopify app dev が渡す環境変数 (PORT / SHOPIFY_APP_URL 等) を
+    // 読む必要があるため process.env を許可する。
     files: ['*.config.ts', '.graphqlrc.ts'],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
+      'no-process-env': 'off',
+    },
+  },
+  {
+    // CLI 補助スクリプト (Node 実行)。shopify app dev が渡す環境変数を読み、
+    // 進捗表示に console を使う。
+    files: ['scripts/**'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+      },
+    },
+    rules: {
+      'no-console': 'off',
+      'no-process-env': 'off',
     },
   },
   {

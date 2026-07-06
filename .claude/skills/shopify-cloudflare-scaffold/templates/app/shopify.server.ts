@@ -12,7 +12,7 @@ export function createShopify(env: Env) {
     apiSecretKey: env.SHOPIFY_API_SECRET,
     // 最新の安定 API バージョンに合わせて適宜更新する。
     // 利用可能な値: node -e "console.log(require('@shopify/shopify-api').ApiVersion)"
-    apiVersion: ApiVersion.April26,
+    apiVersion: ApiVersion.July26,
     scopes: env.SCOPES.split(','),
     appUrl: env.SHOPIFY_APP_URL,
     authPathPrefix: '/auth',

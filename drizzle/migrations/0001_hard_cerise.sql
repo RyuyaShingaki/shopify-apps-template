@@ -1,0 +1,1 @@
+CREATE INDEX `shopify_session_shop_idx` ON `shopify_session` (`shop`);

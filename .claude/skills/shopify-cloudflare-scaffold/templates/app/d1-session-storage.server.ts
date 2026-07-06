@@ -26,11 +26,7 @@ export function createSessionStorage(d1: D1Database): SessionStorage {
     },
 
     async loadSession(id: string): Promise<Session | undefined> {
-      const rows = await db
-        .select()
-        .from(shopifySession)
-        .where(eq(shopifySession.id, id))
-        .limit(1);
+      const rows = await db.select().from(shopifySession).where(eq(shopifySession.id, id)).limit(1);
       const row = rows.at(0);
       if (!row) {
         return undefined;
@@ -50,10 +46,7 @@ export function createSessionStorage(d1: D1Database): SessionStorage {
     },
 
     async findSessionsByShop(shop: string): Promise<Session[]> {
-      const rows = await db
-        .select()
-        .from(shopifySession)
-        .where(eq(shopifySession.shop, shop));
+      const rows = await db.select().from(shopifySession).where(eq(shopifySession.shop, shop));
       return rows.map((row) =>
         Session.fromPropertyArray(JSON.parse(row.data) as SessionPropertyArray, true),
       );

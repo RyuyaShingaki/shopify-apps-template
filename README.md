@@ -17,17 +17,17 @@ Claude Code での開発を前提としており、`.claude/` にコーディン
 
 ## 技術スタック
 
-| 領域 | 採用技術 |
-|---|---|
-| フレームワーク | React Router v7 (Framework Mode) |
-| ホスティング | Cloudflare Workers (`workers/app.ts`) |
-| DB / ORM | Cloudflare D1 (SQLite) + Drizzle ORM |
-| 認証 | `@shopify/shopify-app-react-router` (OAuth。セッションは D1 保存) |
-| UI | Shopify Polaris Web Components (`s-*`) + App Bridge |
-| API | Shopify Admin GraphQL API (`@shopify/api-codegen-preset` で型生成) |
-| テスト | Vitest + `@cloudflare/vitest-pool-workers` (Workers ランタイム上で実行) |
-| Lint / Format | ESLint (flat config、`@shopify/eslint-plugin`) + Prettier |
-| CI | GitHub Actions (lint / typecheck / test / build) |
+| 領域           | 採用技術                                                                |
+| -------------- | ----------------------------------------------------------------------- |
+| フレームワーク | React Router v7 (Framework Mode)                                        |
+| ホスティング   | Cloudflare Workers (`workers/app.ts`)                                   |
+| DB / ORM       | Cloudflare D1 (SQLite) + Drizzle ORM                                    |
+| 認証           | `@shopify/shopify-app-react-router` (OAuth。セッションは D1 保存)       |
+| UI             | Shopify Polaris Web Components (`s-*`) + App Bridge                     |
+| API            | Shopify Admin GraphQL API (`@shopify/api-codegen-preset` で型生成)      |
+| テスト         | Vitest + `@cloudflare/vitest-pool-workers` (Workers ランタイム上で実行) |
+| Lint / Format  | ESLint (flat config、`@shopify/eslint-plugin`) + Prettier               |
+| CI             | GitHub Actions (lint / typecheck / test / build)                        |
 
 ## 必要環境
 
@@ -81,6 +81,16 @@ npm run db:migrate:local
 npm run dev
 ```
 
+`npm run dev` は localhost での単体確認用。埋め込みアプリとして Shopify 管理画面の iframe 内で確認するには、次の「埋め込み UI の確認」を使う。
+
+### 7. 埋め込み UI の確認 (shopify app dev)
+
+```bash
+shopify app dev
+```
+
+Shopify CLI がトンネルを張り、アプリの URL を一時的にトンネル URL へ書き換えた上で開発サーバーを起動する (`shopify.web.toml`)。このとき `scripts/sync-dev-vars.mjs` が CLI から渡される認証情報とトンネル URL を `.dev.vars` に反映するため、Workers ランタイム側の env も自動で追随する。拡張機能 (Checkout UI Extension 等) を追加した場合も同じコマンドで一緒に起動する。
+
 ## 開発コマンド
 
 ```bash
@@ -95,6 +105,8 @@ npm run graphql-codegen   # Admin GraphQL の型生成 (app/types/)
 npm run db:generate       # スキーマからマイグレーション生成 (Drizzle)
 npm run db:migrate:local  # ローカル D1 にマイグレーション適用
 npm run db:migrate:remote # 本番 D1 にマイグレーション適用
+shopify app dev           # 管理画面 iframe での確認 (トンネル + .dev.vars 自動同期)
+shopify app deploy        # 拡張・アプリ設定 (shopify.app.toml) のデプロイ
 ```
 
 ## テスト
@@ -119,10 +131,10 @@ app/
 │   └── schema.ts                # shopify_session ほか
 ├── routes/
 │   ├── _index.tsx               # ランディング (shop 付きなら /app へ)
-│   ├── app.tsx                  # 認証付き埋め込みレイアウト
-│   ├── app._index.tsx           # アプリホーム (Admin GraphQL の利用例)
+│   ├── app.tsx                  # 認証付き埋め込みレイアウト (App Bridge / Polaris 注入)
+│   ├── app._index.tsx           # アプリホーム (Admin GraphQL と s-* の利用例)
 │   ├── auth.$.tsx               # OAuth
-│   └── webhooks.tsx             # Webhook 受信
+│   └── webhooks.tsx             # Webhook 受信 (uninstalled / scopes_update 対応)
 ├── types/                       # GraphQL Codegen の生成物
 ├── d1-session-storage.server.ts # D1 ベースの SessionStorage 実装
 ├── entry.server.tsx
@@ -130,9 +142,11 @@ app/
 ├── routes.ts
 └── shopify.server.ts            # createShopify(env) ファクトリ
 workers/app.ts                   # Workers エントリ
+scripts/sync-dev-vars.mjs        # shopify app dev の env を .dev.vars に橋渡し
 test/                            # Vitest (Workers ランタイム上で実行)
 drizzle/migrations/              # 生成されたマイグレーション
 shopify.app.toml                 # Shopify CLI 用アプリ設定
+shopify.web.toml                 # shopify app dev 用の web プロセス設定
 .graphqlrc.ts                    # GraphQL Codegen 設定
 eslint.config.ts                 # ESLint (flat config)
 vitest.config.ts                 # Vitest + vitest-pool-workers 設定

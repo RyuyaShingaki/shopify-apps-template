@@ -1,0 +1,10 @@
+node_modules
+build
+.react-router
+.wrangler
+drizzle/migrations
+worker-configuration.d.ts
+# GraphQL Codegen の生成物
+app/types
+# スキル同梱のテンプレートファイル
+.claude

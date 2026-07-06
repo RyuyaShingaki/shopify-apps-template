@@ -26,8 +26,8 @@ description: Cloudflare Workers 上に Shopify カスタムアプリの雛形を
 - Cloudflare D1 + Drizzle ORM (スキーマ、設定、生成済みマイグレーション)
 - `@shopify/shopify-app-react-router` による Shopify OAuth (インスタンスはリクエストごとに生成)
 - D1 ベースのセッションストレージ (`SessionStorage` の Drizzle によるカスタム実装)
-- ルート: `_index`、`app` (認証付きレイアウト)、`app._index` (Admin GraphQL の利用例)、`auth.$`、`webhooks`
-- `shopify.app.toml` (Shopify CLI 用アプリ設定)
+- ルート: `_index`、`app` (認証付きレイアウト。`AppProvider` が App Bridge / Polaris Web Components を注入)、`app._index` (Admin GraphQL と `s-*` コンポーネントの利用例)、`auth.$`、`webhooks` (`app/uninstalled` でのセッション削除と `app/scopes_update` の反映を実装済み)
+- `shopify.app.toml` (Shopify CLI 用アプリ設定) と `shopify.web.toml` (`shopify app dev` 用。`scripts/sync-dev-vars.mjs` が CLI の環境変数を `.dev.vars` に橋渡しする)
 - ESLint flat config (`@shopify/eslint-plugin` + `eslint-config-prettier`)
 - Vitest + `@cloudflare/vitest-pool-workers` (D1 マイグレーション適用込み。セッションストレージのテスト同梱)
 - GraphQL Codegen (`@shopify/api-codegen-preset`。`admin.graphql()` のレスポンス型を生成)
@@ -53,6 +53,8 @@ description: Cloudflare Workers 上に Shopify カスタムアプリの雛形を
 | `templates/react-router.config.ts` | `react-router.config.ts` |
 | `templates/wrangler.jsonc` | `wrangler.jsonc` |
 | `templates/shopify.app.toml` | `shopify.app.toml` |
+| `templates/shopify.web.toml` | `shopify.web.toml` |
+| `templates/scripts/sync-dev-vars.mjs` | `scripts/sync-dev-vars.mjs` |
 | `templates/drizzle.config.ts` | `drizzle.config.ts` |
 | `templates/prettier.config.ts` | `prettier.config.ts` |
 | `templates/eslint.config.ts` | `eslint.config.ts` |
@@ -122,6 +124,7 @@ npm run test
 4. `.dev.vars.example` を `.dev.vars` にコピーし、認証情報を記入する。さらに `wrangler.jsonc` の `vars` に `SHOPIFY_API_KEY` を設定し、`wrangler secret put SHOPIFY_API_SECRET` でシークレットを設定する。
 5. `SCOPES` をアプリが実際に必要とするスコープに調整する (`wrangler.jsonc` / `.dev.vars` / `shopify.app.toml` の `access_scopes` を一致させる)。
 6. `npm run db:migrate:local` を実行し、続けて `npm run dev` を実行する。
+7. 管理画面の iframe で埋め込み UI を確認するには `shopify app dev` を使う (CLI がトンネルを張り、`scripts/sync-dev-vars.mjs` がトンネル URL 等を `.dev.vars` に反映する)。
 
 ランタイムの挙動 (OAuth、セッションストレージ、webhooks) は認証情報と実際の D1 データベースなしには検証できない。動作すると主張せず、その旨を明示すること。
 

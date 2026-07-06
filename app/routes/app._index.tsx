@@ -25,16 +25,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function AppIndex({ loaderData }: Route.ComponentProps) {
   const { shop } = loaderData;
   const shopInfo = shop ? (
-    <p>
+    <s-paragraph>
       ストア: {shop.name} ({shop.myshopifyDomain})
-    </p>
+    </s-paragraph>
   ) : null;
 
   return (
-    <main>
-      <h1>Shopify App</h1>
-      <p>埋め込みアプリのホーム画面です。</p>
-      {shopInfo}
-    </main>
+    <s-page heading="Shopify App">
+      <s-section heading="ホーム">
+        <s-paragraph>埋め込みアプリのホーム画面です。</s-paragraph>
+        {shopInfo}
+      </s-section>
+    </s-page>
   );
 }

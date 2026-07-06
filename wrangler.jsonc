@@ -1,24 +1,24 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "shopify-apps-template",
-  "compatibility_date": "2025-05-01",
+  "compatibility_date": "2026-06-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   "vars": {
     // 公開して問題ない値のみ。SHOPIFY_API_SECRET は `wrangler secret put` で設定する。
     "SHOPIFY_API_KEY": "REPLACE_WITH_YOUR_SHOPIFY_API_KEY",
     "SHOPIFY_APP_URL": "https://shopify-apps-template.workers.dev",
-    "SCOPES": "write_products"
+    "SCOPES": "write_products",
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "shopify-apps-template",
       "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
-      "migrations_dir": "drizzle/migrations"
-    }
-  ]
+      "migrations_dir": "drizzle/migrations",
+    },
+  ],
 }

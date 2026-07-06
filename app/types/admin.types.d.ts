@@ -2403,6 +2403,13 @@ export type AvailableChannelDefinitionsByChannel = {
   channelName: Scalars['String']['output'];
 };
 
+/** The entitlements for B2B. */
+export type B2BType = {
+  __typename?: 'B2BType';
+  /** Whether B2B is enabled. */
+  enabled: Scalars['Boolean']['output'];
+};
+
 /** The input fields for updating a backup region with exactly one required option. */
 export type BackupRegionUpdateInput = {
   /** A country code for the backup region. */
@@ -3324,6 +3331,8 @@ export type BusinessEntity = Node & {
   displayName: Scalars['String']['output'];
   /** A globally-unique ID. */
   id: Scalars['ID']['output'];
+  /** The stable central legal entity ID associated with this business entity. */
+  legalEntityId?: Maybe<Scalars['BigInt']['output']>;
   /** Whether it's the merchant's primary Business Entity. */
   primary: Scalars['Boolean']['output'];
   /**
@@ -3527,6 +3536,18 @@ export type CalculatedDraftOrder = {
   alerts: Array<ResourceAlert>;
   /** Whether all variant prices have been overridden. */
   allVariantPricesOverridden: Scalars['Boolean']['output'];
+  /**
+   * The amount due later.
+   * When there are payment terms, this is the total price minus the deposit amount (if any).
+   * When there are no payment terms, this is 0.
+   */
+  amountDueLaterSet: MoneyBag;
+  /**
+   * The amount due now.
+   * When there are payment terms this is the value of the deposit (0 by default).
+   * When there are no payment terms, this is the total price.
+   */
+  amountDueNowSet: MoneyBag;
   /** Whether any variant prices have been overridden. */
   anyVariantPricesOverridden: Scalars['Boolean']['output'];
   /** The custom order-level discount applied. */
@@ -3542,6 +3563,8 @@ export type CalculatedDraftOrder = {
   currencyCode: CurrencyCode;
   /** The customer who will be sent an invoice. */
   customer?: Maybe<Customer>;
+  /** The portion required to be paid at checkout. */
+  deposit?: Maybe<DepositConfiguration>;
   /** All discount codes applied. */
   discountCodes: Array<Scalars['String']['output']>;
   /** The list of the line items in the calculated draft order. */
@@ -4455,8 +4478,12 @@ export type CashCountActivity = CashActivity & {
   cashDiscrepancy: MoneyV2;
   /** The expected amount of cash in the drawer at the time of the activity. */
   cashExpected: MoneyV2;
+  /** A note associated with the activity. */
+  note?: Maybe<Scalars['String']['output']>;
   /** The point of sale device payment session associated with the activity. */
   paymentSession: PointOfSaleDevicePaymentSession;
+  /** The reason code for the activity. */
+  reasonCode?: Maybe<CashManagementReasonCode>;
   /** The staff member who performed the activity. */
   staffMember: StaffMember;
   /** The time at which the activity occurred. */
@@ -4478,6 +4505,8 @@ export enum CashCountActivityType {
 /** A cash drawer for cash management. */
 export type CashDrawer = Node & {
   __typename?: 'CashDrawer';
+  /** The current balance in the cash drawer. */
+  balance: MoneyV2;
   /** The activities on the cash drawer. */
   cashActivities: CashActivityConnection;
   /** A unique ID for the cash drawer. */
@@ -5225,6 +5254,8 @@ export type CatalogUserError = DisplayableError & {
 export enum CatalogUserErrorCode {
   /** An app catalog cannot be assigned to a price list. */
   AppCatalogPriceListAssignment = 'APP_CATALOG_PRICE_LIST_ASSIGNMENT',
+  /** You've reached the maximum number of B2B catalogs allowed for your plan. */
+  B2BCatalogLimitReached = 'B2B_CATALOG_LIMIT_REACHED',
   /** The input value is blank. */
   Blank = 'BLANK',
   /** The catalog can't be associated with more than one market. */
@@ -5249,6 +5280,8 @@ export enum CatalogUserErrorCode {
   CatalogContextLocked = 'CATALOG_CONTEXT_LOCKED',
   /** Catalog failed to save. */
   CatalogFailedToSave = 'CATALOG_FAILED_TO_SAVE',
+  /** Catalogs and condition types are not compatible with each other. */
+  CatalogNotCompatibleWithConditionTypes = 'CATALOG_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** The catalog wasn't found. */
   CatalogNotFound = 'CATALOG_NOT_FOUND',
   /** A company location catalog outside of a supported plan can only have an archived status. */
@@ -5301,6 +5334,8 @@ export enum CatalogUserErrorCode {
   TooLong = 'TOO_LONG',
   /** The input value is too short. */
   TooShort = 'TOO_SHORT',
+  /** Catalogs assigned to company locations can't be set to active with your plan. */
+  UnpermittedEntitlementsDirectCatalogAssignment = 'UNPERMITTED_ENTITLEMENTS_DIRECT_CATALOG_ASSIGNMENT',
   /** Managing this catalog is not supported by your plan. */
   UnpermittedEntitlementsMarketCatalogs = 'UNPERMITTED_ENTITLEMENTS_MARKET_CATALOGS',
   /** Can't perform this action on a catalog of this type. */
@@ -5320,6 +5355,8 @@ export type Channel = Node & {
   accountId?: Maybe<Scalars['String']['output']>;
   /** The merchant-facing name for the external account. Displayed in Shopify Admin wherever the channel connection is referenced, such as in Markets and order attribution. */
   accountName?: Maybe<Scalars['String']['output']>;
+  /** The regions where the channel is currently active, derived from the channel's active product feeds. Empty when the channel has no active product feeds. */
+  activeRegions: Array<CountryCode>;
   /** The underlying app used by the channel. */
   app: App;
   /** The list of collection publications. Each record represents information about the publication of a collection. */
@@ -5332,6 +5369,10 @@ export type Channel = Node & {
   hasCollection: Scalars['Boolean']['output'];
   /** A globally-unique ID. */
   id: Scalars['ID']['output'];
+  /** The markets associated with this channel. */
+  markets?: Maybe<MarketConnection>;
+  /** The number of markets associated with this channel. */
+  marketsCount?: Maybe<Count>;
   /** The name of the channel. */
   name: Scalars['String']['output'];
   /**
@@ -5407,6 +5448,22 @@ export type ChannelCollectionsArgs = {
  */
 export type ChannelHasCollectionArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+/**
+ * A connection between a Shopify shop and an external selling platform that supports product syndication and optionally order ingestion. Each channel binds a merchant's account on a specific platform — such as Amazon, eBay, Google, or a point-of-sale system — to the shop, establishing the publishing destination for product feeds.
+ *
+ * Sales Channel applications use [`channelCreate`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/channelCreate) to establish channels after merchant authentication, and can manage multiple channel connections per app. Each channel is bound to a channel specification that declares the platform's regional coverage, capabilities, and requirements.
+ *
+ * Use channels to manage where catalog items are syndicated, track publication status across platforms, and control [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) visibility for different selling destinations.
+ */
+export type ChannelMarketsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -5668,6 +5725,27 @@ export enum ChannelUpdateUserErrorCode {
   /** The record with the ID used as the input value couldn't be found. */
   NotFound = 'NOT_FOUND'
 }
+
+/** A condition checking the channel that the visitor is shopping from. */
+export type ChannelsCondition = {
+  __typename?: 'ChannelsCondition';
+  /** The application level for the condition. */
+  applicationLevel?: Maybe<MarketConditionApplicationType>;
+  /** The channels that comprise the market. */
+  channels: ChannelConnection;
+  /** The total number of channels condition. */
+  channelsCount?: Maybe<Count>;
+};
+
+
+/** A condition checking the channel that the visitor is shopping from. */
+export type ChannelsConditionChannelsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
 
 /** A checkout and account configuration packages branding settings, UI extensions, and overrides for a shop's checkout. */
 export type CheckoutAndAccountsConfiguration = CheckoutAndAccountsConfigurationInterface & Node & {
@@ -9508,12 +9586,17 @@ export type Collection = HasEvents & HasMetafieldDefinitions & HasMetafields & H
    * `Collection` only supports publications to `APP` catalog types.
    */
   resourcePublicationsV2: ResourcePublicationV2Connection;
-  /** Specifies the rules that determine whether a product is included. */
+  /**
+   * Specifies the rules that determine whether a product is included.
+   * @deprecated Use `sources` instead.
+   */
   ruleSet?: Maybe<CollectionRuleSet>;
   /** If the default SEO fields for page title and description have been modified, contains the modified information. */
   seo: Seo;
   /** The order in which the products in the collection are displayed by default in the Shopify admin and in sales channels, such as an online store. */
   sortOrder: CollectionSortOrder;
+  /** The sources that provide products for this collection. Each source represents a way products are included in the collection, such as through conditions and rules. */
+  sources: Array<CollectionSource>;
   /**
    * The Storefront GraphQL API ID of the `Collection`.
    *
@@ -9521,6 +9604,13 @@ export type Collection = HasEvents & HasMetafieldDefinitions & HasMetafields & H
    * @deprecated Use `id` instead.
    */
   storefrontId: Scalars['StorefrontID']['output'];
+  /**
+   * Whether this collection is eligible to be referenced as a sub-collection from
+   * another collection's source. Returns one state per role (inclusion / exclusion).
+   *
+   * Use this to filter ineligible targets up front and surface the reason.
+   */
+  subCollectionEligibility: CollectionSubCollectionEligibility;
   /** The suffix of the Liquid template being used to show the collection in an online store. For example, if the value is `custom`, then the collection is using the `collection.custom.liquid` template. If the value is `null`, then the collection is using the default `collection.liquid` template. */
   templateSuffix?: Maybe<Scalars['String']['output']>;
   /** The name of the collection. It's displayed in the Shopify admin and is typically displayed in sales channels, such as an online store. */
@@ -10173,6 +10263,210 @@ export enum CollectionAddProductsV2UserErrorCode {
   CollectionDoesNotExist = 'COLLECTION_DOES_NOT_EXIST'
 }
 
+/** A non-metaobject metafield definition usable as a collection condition. */
+export type CollectionConditionBasicMetafieldDefinition = CollectionConditionMetafieldDefinitionInterface & {
+  __typename?: 'CollectionConditionBasicMetafieldDefinition';
+  /** The description of the metafield definition. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The ID of the underlying metafield definition. */
+  id: Scalars['ID']['output'];
+  /** The unique identifier for the metafield definition within its namespace. */
+  key: Scalars['String']['output'];
+  /** The human-readable name of the metafield definition. */
+  name: Scalars['String']['output'];
+  /** The container for a group of metafields that the metafield definition is associated with. */
+  namespace: Scalars['String']['output'];
+  /** The resource type that the metafield definition is attached to. */
+  ownerType: MetafieldOwnerType;
+  /** The data type of the metafield definition. */
+  type: MetafieldDefinitionType;
+  /** A list of validation options for the metafields that belong to the metafield definition. */
+  validations: Array<MetafieldDefinitionValidation>;
+};
+
+/** Specifies whether products must match any or all conditions to be included in the collection. */
+export enum CollectionConditionMatchType {
+  /** Products match only if they satisfy all of the conditions. */
+  All = 'ALL',
+  /** Products match if they satisfy one or more of the conditions. */
+  Any = 'ANY'
+}
+
+/** Common fields exposed by every metafield definition usable as a collection condition. */
+export type CollectionConditionMetafieldDefinitionInterface = {
+  /** The description of the metafield definition. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The ID of the underlying metafield definition. */
+  id: Scalars['ID']['output'];
+  /** The unique identifier for the metafield definition within its namespace. */
+  key: Scalars['String']['output'];
+  /** The human-readable name of the metafield definition. */
+  name: Scalars['String']['output'];
+  /** The container for a group of metafields that the metafield definition is associated with. */
+  namespace: Scalars['String']['output'];
+  /** The resource type that the metafield definition is attached to. */
+  ownerType: MetafieldOwnerType;
+  /** The data type of the metafield definition. */
+  type: MetafieldDefinitionType;
+  /** A list of validation options for the metafields that belong to the metafield definition. */
+  validations: Array<MetafieldDefinitionValidation>;
+};
+
+/** A metaobject-reference metafield definition usable as a collection condition. */
+export type CollectionConditionMetaobjectMetafieldDefinition = CollectionConditionMetafieldDefinitionInterface & {
+  __typename?: 'CollectionConditionMetaobjectMetafieldDefinition';
+  /** The description of the metafield definition. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The ID of the underlying metafield definition. */
+  id: Scalars['ID']['output'];
+  /** The unique identifier for the metafield definition within its namespace. */
+  key: Scalars['String']['output'];
+  /** The metaobject definition referenced by this metafield definition. */
+  metaobjectDefinition: MetaobjectDefinition;
+  /** The human-readable name of the metafield definition. */
+  name: Scalars['String']['output'];
+  /** The container for a group of metafields that the metafield definition is associated with. */
+  namespace: Scalars['String']['output'];
+  /** The resource type that the metafield definition is attached to. */
+  ownerType: MetafieldOwnerType;
+  /** The data type of the metafield definition. */
+  type: MetafieldDefinitionType;
+  /** A list of validation options for the metafields that belong to the metafield definition. */
+  validations: Array<MetafieldDefinitionValidation>;
+};
+
+/** A collection source that uses conditions and selections to determine which products are included. */
+export type CollectionConditionsSource = CollectionSource & Node & {
+  __typename?: 'CollectionConditionsSource';
+  /** The app that created this source, if applicable. In the case of shareable sources, this app manages this source's conditions and selections exclusively. */
+  app?: Maybe<App>;
+  /** An optional description of the source. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The rules and selections for excluding products from the collection. */
+  exclusion?: Maybe<CollectionSourceExclusion>;
+  /** The unique identifier for this source. */
+  id: Scalars['ID']['output'];
+  /** The rules and selections for including products in the collection. */
+  inclusion: CollectionSourceInclusion;
+  /**
+   * The products that are members of this source: products matched by the source's inclusion
+   * conditions and manual selections, with the source's exclusion conditions, excluded
+   * collections, and manual exclusions removed.
+   */
+  products: ProductConnection;
+  /** Whether this source can be shared across multiple collections. */
+  shareable: Scalars['Boolean']['output'];
+  /** Whether conditions match products or individual variants. */
+  targetType: CollectionSourceTargetType;
+  /** The title of the source. */
+  title: Scalars['String']['output'];
+};
+
+
+/** A collection source that uses conditions and selections to determine which products are included. */
+export type CollectionConditionsSourceProductsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** An auto-generated type for paginating through multiple CollectionConditionsSources. */
+export type CollectionConditionsSourceConnection = {
+  __typename?: 'CollectionConditionsSourceConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<CollectionConditionsSourceEdge>;
+  /** A list of nodes that are contained in CollectionConditionsSourceEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<CollectionConditionsSource>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** Return type for `collectionConditionsSourceCreate` mutation. */
+export type CollectionConditionsSourceCreatePayload = {
+  __typename?: 'CollectionConditionsSourceCreatePayload';
+  /** The created collection source. */
+  source?: Maybe<CollectionConditionsSource>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<UserError>;
+};
+
+/** Return type for `collectionConditionsSourceDelete` mutation. */
+export type CollectionConditionsSourceDeletePayload = {
+  __typename?: 'CollectionConditionsSourceDeletePayload';
+  /** The ID of the deleted collection source. */
+  deletedId?: Maybe<Scalars['ID']['output']>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<UserError>;
+};
+
+/** An auto-generated type which holds one CollectionConditionsSource and a cursor during pagination. */
+export type CollectionConditionsSourceEdge = {
+  __typename?: 'CollectionConditionsSourceEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of CollectionConditionsSourceEdge. */
+  node: CollectionConditionsSource;
+};
+
+/** The set of valid sort keys for the CollectionConditionsSource query. */
+export enum CollectionConditionsSourceSortKeys {
+  /** Sort by the `id` value. */
+  Id = 'ID',
+  /** Sort by the `title` value. */
+  Title = 'TITLE'
+}
+
+/** Return type for `collectionConditionsSourceUpdate` mutation. */
+export type CollectionConditionsSourceUpdatePayload = {
+  __typename?: 'CollectionConditionsSourceUpdatePayload';
+  /** The updated collection source. */
+  source?: Maybe<CollectionConditionsSource>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<UserError>;
+};
+
+/** An app together with the shareable collection sources it publishes for the shop. */
+export type CollectionConditionsSourcesByApp = {
+  __typename?: 'CollectionConditionsSourcesByApp';
+  /** The app that publishes the collection sources. */
+  app: App;
+  /** The shareable collection sources owned by this app. */
+  sources: CollectionConditionsSourceConnection;
+};
+
+
+/** An app together with the shareable collection sources it publishes for the shop. */
+export type CollectionConditionsSourcesByAppSourcesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+  sortKey?: InputMaybe<CollectionConditionsSourceSortKeys>;
+};
+
+/** An auto-generated type for paginating through multiple CollectionConditionsSourcesByApps. */
+export type CollectionConditionsSourcesByAppConnection = {
+  __typename?: 'CollectionConditionsSourcesByAppConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<CollectionConditionsSourcesByAppEdge>;
+  /** A list of nodes that are contained in CollectionConditionsSourcesByAppEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<CollectionConditionsSourcesByApp>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** An auto-generated type which holds one CollectionConditionsSourcesByApp and a cursor during pagination. */
+export type CollectionConditionsSourcesByAppEdge = {
+  __typename?: 'CollectionConditionsSourcesByAppEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of CollectionConditionsSourcesByAppEdge. */
+  node: CollectionConditionsSourcesByApp;
+};
+
 /** An auto-generated type for paginating through multiple Collections. */
 export type CollectionConnection = {
   __typename?: 'CollectionConnection';
@@ -10184,6 +10478,42 @@ export type CollectionConnection = {
   pageInfo: PageInfo;
 };
 
+/** The input fields required to create a collection source. */
+export type CollectionCreateConditionsSourceInput = {
+  /** An optional description of the source. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The exclusion rules for the source. */
+  exclusion?: InputMaybe<CollectionCreateSourceExclusionInput>;
+  /** The inclusion rules for the source. */
+  inclusion?: InputMaybe<CollectionCreateSourceInclusionInput>;
+  /** What granularity this source operates at. Defaults to PRODUCTS. */
+  targetType?: InputMaybe<CollectionSourceTargetType>;
+  /** The title of the source. */
+  title: Scalars['String']['input'];
+};
+
+/** The input fields required to create a collection. */
+export type CollectionCreateInput = {
+  /** The description of the collection, in HTML format. */
+  descriptionHtml?: InputMaybe<Scalars['String']['input']>;
+  /** A unique human-friendly string for the collection. Automatically generated from the collection's title. */
+  handle?: InputMaybe<Scalars['String']['input']>;
+  /** The image associated with the collection. */
+  image?: InputMaybe<ImageInput>;
+  /** The metafields to associate with the collection. */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
+  /** SEO information for the collection. */
+  seo?: InputMaybe<SeoInput>;
+  /** The order in which the collection's products are sorted. */
+  sortOrder?: InputMaybe<CollectionSortOrder>;
+  /** The sources to create for the collection. */
+  sources?: InputMaybe<Array<CollectionCreateSourceTargetInput>>;
+  /** The theme template used when viewing the collection in a store. */
+  templateSuffix?: InputMaybe<Scalars['String']['input']>;
+  /** The title of the collection. */
+  title: Scalars['String']['input'];
+};
+
 /** Return type for `collectionCreate` mutation. */
 export type CollectionCreatePayload = {
   __typename?: 'CollectionCreatePayload';
@@ -10191,6 +10521,46 @@ export type CollectionCreatePayload = {
   collection?: Maybe<Collection>;
   /** The list of errors that occurred from executing the mutation. */
   userErrors: Array<UserError>;
+};
+
+/** The input fields for creating exclusion rules for a collection source. */
+export type CollectionCreateSourceExclusionInput = {
+  /** The conditions that products must match to be excluded from the collection. */
+  conditions?: InputMaybe<Array<CollectionSourceExclusionConditionInput>>;
+  /** Whether products must match all or any of the conditions to be excluded. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The products to explicitly exclude from the collection. */
+  selections?: InputMaybe<Array<CollectionExclusionProductSelectionInput>>;
+};
+
+/** The input fields for creating inclusion rules for a collection source. */
+export type CollectionCreateSourceInclusionInput = {
+  /** The conditions that products must match to be included in the collection. */
+  conditions?: InputMaybe<Array<CollectionSourceInclusionConditionInput>>;
+  /** Whether products must match all or any of the conditions. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The products to explicitly include in the collection. */
+  selections?: InputMaybe<Array<CollectionInclusionProductSelectionInput>>;
+};
+
+/** The input fields for adding a source to a collection — provide exactly one field that represents the type of source to create. */
+export type CollectionCreateSourceTargetInput = {
+  /** An existing shareable source to link to the collection. */
+  shareableSource?: InputMaybe<CollectionShareableSourceInput>;
+  /** Net new conditions-based source (target_type products or variants) to create — must belong to one collection. */
+  source?: InputMaybe<CollectionCreateConditionsSourceInput>;
+  /** Net new sub-collection source (target_type collections) whose membership comes from one or more referenced collections. */
+  subCollections?: InputMaybe<CollectionCreateSubCollectionsSourceInput>;
+};
+
+/** The input fields required to create a sub-collection source — a source whose membership comes from one or more referenced collections. */
+export type CollectionCreateSubCollectionsSourceInput = {
+  /** The global IDs of the sub-collections whose products supply this source. */
+  collectionIds: Array<Scalars['ID']['input']>;
+  /** An optional description of the source. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The title of the source. */
+  title: Scalars['String']['input'];
 };
 
 /** The input fields for specifying the collection to delete. */
@@ -10278,6 +10648,39 @@ export type CollectionEdge = {
   node: Collection;
 };
 
+/** Represents a product that has been manually selected for exclusion from a collection. */
+export type CollectionExclusionProductSelection = {
+  __typename?: 'CollectionExclusionProductSelection';
+  /** The product that's manually excluded from the collection. */
+  product: Product;
+};
+
+/** An auto-generated type for paginating through multiple CollectionExclusionProductSelections. */
+export type CollectionExclusionProductSelectionConnection = {
+  __typename?: 'CollectionExclusionProductSelectionConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<CollectionExclusionProductSelectionEdge>;
+  /** A list of nodes that are contained in CollectionExclusionProductSelectionEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<CollectionExclusionProductSelection>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** An auto-generated type which holds one CollectionExclusionProductSelection and a cursor during pagination. */
+export type CollectionExclusionProductSelectionEdge = {
+  __typename?: 'CollectionExclusionProductSelectionEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of CollectionExclusionProductSelectionEdge. */
+  node: CollectionExclusionProductSelection;
+};
+
+/** The input fields for selecting specific products to exclude from a collection. */
+export type CollectionExclusionProductSelectionInput = {
+  /** The ID of the product to exclude from the collection. */
+  productId: Scalars['ID']['input'];
+};
+
 /** The input fields for identifying a collection. */
 export type CollectionIdentifierInput = {
   /** The [custom ID](https://shopify.dev/docs/apps/build/custom-data/metafields/working-with-custom-ids) of the collection. */
@@ -10286,6 +10689,48 @@ export type CollectionIdentifierInput = {
   handle?: InputMaybe<Scalars['String']['input']>;
   /** The ID of the collection. */
   id?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** Represents a product that has been manually selected for inclusion in a collection. */
+export type CollectionInclusionProductSelection = {
+  __typename?: 'CollectionInclusionProductSelection';
+  /** The product that's manually included in the collection. */
+  product: Product;
+  /**
+   * The IDs of variants of this product that have been manually included
+   * in the collection. Null when no variant-level manual selections exist
+   * for this product; non-empty when one or more variants have been
+   * manually included.
+   */
+  variantIds?: Maybe<Array<Scalars['ID']['output']>>;
+};
+
+/** An auto-generated type for paginating through multiple CollectionInclusionProductSelections. */
+export type CollectionInclusionProductSelectionConnection = {
+  __typename?: 'CollectionInclusionProductSelectionConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<CollectionInclusionProductSelectionEdge>;
+  /** A list of nodes that are contained in CollectionInclusionProductSelectionEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<CollectionInclusionProductSelection>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** An auto-generated type which holds one CollectionInclusionProductSelection and a cursor during pagination. */
+export type CollectionInclusionProductSelectionEdge = {
+  __typename?: 'CollectionInclusionProductSelectionEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of CollectionInclusionProductSelectionEdge. */
+  node: CollectionInclusionProductSelection;
+};
+
+/** The input fields for selecting specific products to include in a collection. */
+export type CollectionInclusionProductSelectionInput = {
+  /** The ID of the product to include in the collection. */
+  productId: Scalars['ID']['input'];
+  /** The IDs of the product variants to include in the collection. */
+  variantIds?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
 
 /** The input fields required to create a collection. */
@@ -10637,6 +11082,12 @@ export type CollectionRuleTextCondition = {
   value: Scalars['String']['output'];
 };
 
+/** The input fields for linking an existing shareable source to a collection. */
+export type CollectionShareableSourceInput = {
+  /** The ID of an existing shareable source to link to the collection. */
+  sourceId: Scalars['ID']['input'];
+};
+
 /** The set of valid sort keys for the Collection query. */
 export enum CollectionSortKeys {
   /** Sort by the `id` value. */
@@ -10666,11 +11117,1302 @@ export enum CollectionSortOrder {
   CreatedDesc = 'CREATED_DESC',
   /** In the order set manually by the merchant. */
   Manual = 'MANUAL',
+  /** By most relevant products. */
+  MostRelevant = 'MOST_RELEVANT',
   /** By price, in ascending order (lowest - highest). */
   PriceAsc = 'PRICE_ASC',
   /** By price, in descending order (highest - lowest). */
   PriceDesc = 'PRICE_DESC'
 }
+
+/** A source that provides products for a collection. */
+export type CollectionSource = {
+  /** The app that created this source, if applicable. In the case of shareable sources, this app manages this source's conditions and selections exclusively. */
+  app?: Maybe<App>;
+  /** An optional description of the source. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The unique identifier for this source. */
+  id: Scalars['ID']['output'];
+  /** The title of the source. */
+  title: Scalars['String']['output'];
+};
+
+/** Defines the rules and selections for excluding products from a collection. */
+export type CollectionSourceExclusion = {
+  __typename?: 'CollectionSourceExclusion';
+  /** The conditions that determine which products are excluded from the collection. */
+  conditions: Array<CollectionSourceExclusionCondition>;
+  /**
+   * Specifies whether products must match any or all non-collection exclusion conditions. Collection exclusion
+   * conditions are always applied independently with ANY semantics, so this field returns ANY for
+   * collection-only exclusions and null when collection and non-collection exclusion conditions are mixed.
+   */
+  matchType?: Maybe<CollectionConditionMatchType>;
+  /** The products that have been manually selected for exclusion from the collection. */
+  selections: CollectionExclusionProductSelectionConnection;
+};
+
+
+/** Defines the rules and selections for excluding products from a collection. */
+export type CollectionSourceExclusionSelectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** A condition that determines which products should be excluded from a collection. */
+export type CollectionSourceExclusionCondition = {
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+};
+
+/** A condition based on collections for excluding products from a collection. */
+export type CollectionSourceExclusionConditionCollection = CollectionSourceExclusionCondition & {
+  __typename?: 'CollectionSourceExclusionConditionCollection';
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+  /** Collection exclusion conditions always match any referenced collection. */
+  matchType: CollectionConditionMatchType;
+  /** The collection values whose products are excluded. */
+  values: Array<Collection>;
+};
+
+/** The input fields for an exclusion condition based on collections. */
+export type CollectionSourceExclusionConditionCollectionInput = {
+  /** The collection IDs whose products are excluded. */
+  values: Array<Scalars['ID']['input']>;
+};
+
+/** The input fields for a condition that determines which products are excluded from a collection. Exactly one condition type must be provided. */
+export type CollectionSourceExclusionConditionInput = {
+  /** A condition based on collections. */
+  collection?: InputMaybe<CollectionSourceExclusionConditionCollectionInput>;
+  /** A condition based on product categories. */
+  productCategory?: InputMaybe<CollectionSourceExclusionConditionProductCategoryInput>;
+  /** A condition based on product tags. */
+  productTag?: InputMaybe<CollectionSourceExclusionConditionProductTagInput>;
+  /** A condition based on product types. */
+  productType?: InputMaybe<CollectionSourceExclusionConditionProductTypeInput>;
+  /** A condition based on product vendors. */
+  productVendor?: InputMaybe<CollectionSourceExclusionConditionProductVendorInput>;
+};
+
+/** A condition based on product category IDs for excluding products from a collection. */
+export type CollectionSourceExclusionConditionProductCategory = CollectionSourceExclusionCondition & {
+  __typename?: 'CollectionSourceExclusionConditionProductCategory';
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product category ID and the condition values. */
+  relation: CollectionSourceExclusionConditionProductCategoryRelation;
+  /** The product category values to match against. */
+  values: Array<CollectionSourceExclusionConditionProductCategoryValue>;
+};
+
+/** The input fields for an exclusion condition based on product categories. */
+export type CollectionSourceExclusionConditionProductCategoryInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product category and the condition values. */
+  relation: CollectionSourceExclusionConditionProductCategoryRelation;
+  /** The product category values to match against. */
+  values: Array<CollectionSourceExclusionConditionProductCategoryValueInput>;
+};
+
+/** The relation for comparing product categories in exclusion conditions. */
+export enum CollectionSourceExclusionConditionProductCategoryRelation {
+  /** The product category equals the specified value. */
+  Equals = 'EQUALS'
+}
+
+/** A value for a product category exclusion condition. */
+export type CollectionSourceExclusionConditionProductCategoryValue = {
+  __typename?: 'CollectionSourceExclusionConditionProductCategoryValue';
+  /** The product category to match against. */
+  category: TaxonomyCategory;
+  /** Whether to include descendants of the product category. */
+  includeDescendants: Scalars['Boolean']['output'];
+};
+
+/** The input fields for a product category value in an exclusion condition. */
+export type CollectionSourceExclusionConditionProductCategoryValueInput = {
+  /** The ID of the product category. */
+  categoryId: Scalars['ID']['input'];
+  /** Whether to include descendants of the product category. */
+  includeDescendants?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** A condition based on product tags for excluding products from a collection. */
+export type CollectionSourceExclusionConditionProductTag = CollectionSourceExclusionCondition & {
+  __typename?: 'CollectionSourceExclusionConditionProductTag';
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product tag and the condition values. */
+  relation: CollectionSourceExclusionConditionProductTagRelation;
+  /** The tag values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for an exclusion condition based on product tags. */
+export type CollectionSourceExclusionConditionProductTagInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product tag and the condition values. */
+  relation: CollectionSourceExclusionConditionProductTagRelation;
+  /** The tag values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relationship between the product tag and the condition values. */
+export enum CollectionSourceExclusionConditionProductTagRelation {
+  /** The product is tagged with the specified value. */
+  TaggedWith = 'TAGGED_WITH'
+}
+
+/** A condition based on product types for excluding products from a collection. */
+export type CollectionSourceExclusionConditionProductType = CollectionSourceExclusionCondition & {
+  __typename?: 'CollectionSourceExclusionConditionProductType';
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product type and the condition values. */
+  relation: CollectionSourceExclusionConditionProductTypeRelation;
+  /** The product type values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for an exclusion condition based on product types. */
+export type CollectionSourceExclusionConditionProductTypeInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product type and the condition values. */
+  relation: CollectionSourceExclusionConditionProductTypeRelation;
+  /** The product type values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relation for comparing product types in exclusion conditions. */
+export enum CollectionSourceExclusionConditionProductTypeRelation {
+  /** The product type contains the specified value. */
+  Contains = 'CONTAINS',
+  /** The product type equals the specified value. */
+  Equals = 'EQUALS'
+}
+
+/** A condition based on product vendors for excluding products from a collection. */
+export type CollectionSourceExclusionConditionProductVendor = CollectionSourceExclusionCondition & {
+  __typename?: 'CollectionSourceExclusionConditionProductVendor';
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product vendor and the condition values. */
+  relation: CollectionSourceExclusionConditionProductVendorRelation;
+  /** The product vendor values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for an exclusion condition based on product vendors. */
+export type CollectionSourceExclusionConditionProductVendorInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product vendor and the condition values. */
+  relation: CollectionSourceExclusionConditionProductVendorRelation;
+  /** The product vendor values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relation for comparing product vendors in exclusion conditions. */
+export enum CollectionSourceExclusionConditionProductVendorRelation {
+  /** The product vendor contains the specified value. */
+  Contains = 'CONTAINS',
+  /** The product vendor equals the specified value. */
+  Equals = 'EQUALS'
+}
+
+/** An exclusion condition introduced in a newer API version that is not modeled by this version of the API. Clients should treat the relation and values as opaque strings. */
+export type CollectionSourceExclusionConditionUnknown = CollectionSourceExclusionCondition & {
+  __typename?: 'CollectionSourceExclusionConditionUnknown';
+  /** The unique identifier for this exclusion condition. */
+  id: Scalars['ID']['output'];
+  /** Whether products must match any or all values. Null when the condition has no concept of a match type. */
+  matchType?: Maybe<CollectionConditionMatchType>;
+  /** The relation, as a raw string. Nullable and not coerced into an enum because the set of possible relations is open-ended for unknown condition types, and some future conditions may not have a relation at all. */
+  relation?: Maybe<Scalars['String']['output']>;
+  /** The condition values, as raw strings. Nullable because some future condition types may have no values at all. */
+  values?: Maybe<Array<Scalars['String']['output']>>;
+};
+
+/** The input fields for updating an exclusion condition based on collections. */
+export type CollectionSourceExclusionConditionUpdateCollectionInput = {
+  /** The collection IDs whose products are excluded. */
+  values: Array<Scalars['ID']['input']>;
+};
+
+/** The input fields for updating a condition that determines which products are excluded from a collection. Exactly one condition type must be provided. */
+export type CollectionSourceExclusionConditionUpdateInput = {
+  /** An update to an exclusion condition based on collections. */
+  collection?: InputMaybe<CollectionSourceExclusionConditionUpdateCollectionInput>;
+  /** An update to an exclusion condition based on product categories. */
+  productCategory?: InputMaybe<CollectionSourceExclusionConditionUpdateProductCategoryInput>;
+  /** An update to an exclusion condition based on product tags. */
+  productTag?: InputMaybe<CollectionSourceExclusionConditionUpdateProductTagInput>;
+  /** An update to an exclusion condition based on product types. */
+  productType?: InputMaybe<CollectionSourceExclusionConditionUpdateProductTypeInput>;
+  /** An update to an exclusion condition based on product vendors. */
+  productVendor?: InputMaybe<CollectionSourceExclusionConditionUpdateProductVendorInput>;
+};
+
+/** The input fields for updating an exclusion condition based on product categories. */
+export type CollectionSourceExclusionConditionUpdateProductCategoryInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product category and the condition values. */
+  relation?: InputMaybe<CollectionSourceExclusionConditionProductCategoryRelation>;
+  /** The product category values to match against. */
+  values?: InputMaybe<Array<CollectionSourceExclusionConditionProductCategoryValueInput>>;
+};
+
+/** The input fields for updating an exclusion condition based on product tags. */
+export type CollectionSourceExclusionConditionUpdateProductTagInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product tag and the condition values. */
+  relation?: InputMaybe<CollectionSourceExclusionConditionProductTagRelation>;
+  /** The tag values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating an exclusion condition based on product types. */
+export type CollectionSourceExclusionConditionUpdateProductTypeInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product type and the condition values. */
+  relation?: InputMaybe<CollectionSourceExclusionConditionProductTypeRelation>;
+  /** The product type values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating an exclusion condition based on product vendors. */
+export type CollectionSourceExclusionConditionUpdateProductVendorInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product vendor and the condition values. */
+  relation?: InputMaybe<CollectionSourceExclusionConditionProductVendorRelation>;
+  /** The product vendor values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Defines the rules and selections for including products in a collection. */
+export type CollectionSourceInclusion = {
+  __typename?: 'CollectionSourceInclusion';
+  /** The conditions that determine which products are included in the collection. */
+  conditions: Array<CollectionSourceInclusionCondition>;
+  /** Specifies whether products must match any or all conditions. Only relevant when conditions are present. */
+  matchType?: Maybe<CollectionConditionMatchType>;
+  /** The products that have been manually selected for inclusion in the collection. */
+  selections: CollectionInclusionProductSelectionConnection;
+};
+
+
+/** Defines the rules and selections for including products in a collection. */
+export type CollectionSourceInclusionSelectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/**
+ * A condition that determines which products should be included in a collection.
+ *
+ * This is an interface implemented by a concrete type per condition kind (for example,
+ * `CollectionSourceInclusionConditionProductTag` or `CollectionSourceInclusionConditionVariantTitle`).
+ * Fields such as `relation` are defined on each concrete type and return a type-specific enum (for example,
+ * `CollectionSourceInclusionConditionProductTagRelation` versus
+ * `CollectionSourceInclusionConditionVariantTitleRelation`). Conditions are mutually exclusive concrete
+ * types, but may contain overlapping field names such as `relation`. If your GraphQL tooling flags these
+ * as ambiguous, give each field a distinct alias (for example, `tagRelation: relation` and
+ * `variantTitleRelation: relation`) or use inline fragments.
+ */
+export type CollectionSourceInclusionCondition = {
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+};
+
+/**
+ * A condition that determines which products are included in a collection.
+ *
+ * Available condition types, grouped by what they filter on:
+ *
+ * - **Product attributes**: `productTag`, `productTitle`, `productType`, `productVendor`, `productStatus`,
+ * `productCategory`.
+ * - **Variant attributes**: `variantTitle`, `variantPrice`, `variantCompareAtPrice`, `variantInventory`,
+ * `variantWeight`.
+ * - **Pricing**: `isPriceReduced`.
+ * - **Metafields**: `metafieldBoolean`, `metafieldInteger`, `metafieldDecimal`, `metafieldString`,
+ * `metafieldStringList`, `metafieldMetaobject`, `metafieldMetaobjectList`.
+ *
+ * Each condition type specifies its own `relation` (for example, `EQUALS`, `CONTAINS`, `TAGGED_WITH`) and
+ * value shape. Combine multiple conditions in a single source's `inclusion.conditions` list and use the
+ * source's `matchType` to require that products match `ANY` or `ALL` of them.
+ */
+export type CollectionSourceInclusionConditionInput = {
+  /** A condition based on boolean metafield values. */
+  metafieldBoolean?: InputMaybe<CollectionSourceInclusionConditionMetafieldBooleanInput>;
+  /** A condition based on decimal metafield values. */
+  metafieldDecimal?: InputMaybe<CollectionSourceInclusionConditionMetafieldDecimalInput>;
+  /** A condition based on integer metafield values. */
+  metafieldInteger?: InputMaybe<CollectionSourceInclusionConditionMetafieldIntegerInput>;
+  /** A condition based on single metaobject reference metafield values. */
+  metafieldMetaobject?: InputMaybe<CollectionSourceInclusionConditionMetafieldMetaobjectInput>;
+  /** A condition based on metaobject list reference metafield values. */
+  metafieldMetaobjectList?: InputMaybe<CollectionSourceInclusionConditionMetafieldMetaobjectListInput>;
+  /** A condition based on string metafield values. */
+  metafieldString?: InputMaybe<CollectionSourceInclusionConditionMetafieldStringInput>;
+  /** A condition based on string list metafield values. */
+  metafieldStringList?: InputMaybe<CollectionSourceInclusionConditionMetafieldStringListInput>;
+  /** A condition based on product categories. */
+  productCategory?: InputMaybe<CollectionSourceInclusionConditionProductCategoryInput>;
+  /** A condition based on product status. */
+  productStatus?: InputMaybe<CollectionSourceInclusionConditionProductStatusInput>;
+  /** A condition based on product tags. */
+  productTag?: InputMaybe<CollectionSourceInclusionConditionProductTagInput>;
+  /** A condition based on product titles. */
+  productTitle?: InputMaybe<CollectionSourceInclusionConditionProductTitleInput>;
+  /** A condition based on product types. */
+  productType?: InputMaybe<CollectionSourceInclusionConditionProductTypeInput>;
+  /** A condition based on product vendors. */
+  productVendor?: InputMaybe<CollectionSourceInclusionConditionProductVendorInput>;
+  /** A condition based on variant compare at prices. */
+  variantCompareAtPrice?: InputMaybe<CollectionSourceInclusionConditionVariantCompareAtPriceInput>;
+  /** A condition based on variant inventory quantities. */
+  variantInventory?: InputMaybe<CollectionSourceInclusionConditionVariantInventoryInput>;
+  /** A condition based on variant prices. */
+  variantPrice?: InputMaybe<CollectionSourceInclusionConditionVariantPriceInput>;
+  /** A condition based on variant titles. */
+  variantTitle?: InputMaybe<CollectionSourceInclusionConditionVariantTitleInput>;
+  /** A condition based on variant weights. */
+  variantWeight?: InputMaybe<CollectionSourceInclusionConditionVariantWeightInput>;
+};
+
+/**
+ * A condition that determines which products should be included in a collection.
+ *
+ * This is an interface implemented by a concrete type per condition kind (for example,
+ * `CollectionSourceInclusionConditionProductTag` or `CollectionSourceInclusionConditionVariantTitle`).
+ * Fields such as `relation` are defined on each concrete type and return a type-specific enum (for example,
+ * `CollectionSourceInclusionConditionProductTagRelation` versus
+ * `CollectionSourceInclusionConditionVariantTitleRelation`). Conditions are mutually exclusive concrete
+ * types, but may contain overlapping field names such as `relation`. If your GraphQL tooling flags these
+ * as ambiguous, give each field a distinct alias (for example, `tagRelation: relation` and
+ * `variantTitleRelation: relation`) or use inline fragments.
+ */
+export type CollectionSourceInclusionConditionMetafield = {
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+};
+
+/** A condition based on boolean metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldBoolean = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldBoolean';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the metafield value and the condition. */
+  relation: CollectionSourceInclusionConditionMetafieldBooleanRelation;
+  /** The boolean value to match against. */
+  value: Scalars['Boolean']['output'];
+};
+
+/** The input fields for a condition based on boolean metafield values. */
+export type CollectionSourceInclusionConditionMetafieldBooleanInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldBooleanRelation;
+  /** The boolean value to match against. */
+  value: Scalars['Boolean']['input'];
+};
+
+/** The relation for comparing boolean metafield values. */
+export enum CollectionSourceInclusionConditionMetafieldBooleanRelation {
+  /** The metafield value equals the condition value. */
+  Equals = 'EQUALS'
+}
+
+/** A condition based on decimal metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldDecimal = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldDecimal';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldDecimalRelation;
+  /** The decimal value to match against. */
+  value: Scalars['Decimal']['output'];
+};
+
+/** The input fields for a condition based on decimal metafield values. */
+export type CollectionSourceInclusionConditionMetafieldDecimalInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldDecimalRelation;
+  /** The decimal value to match against. */
+  value: Scalars['Decimal']['input'];
+};
+
+/** The relation for comparing decimal metafield values. */
+export enum CollectionSourceInclusionConditionMetafieldDecimalRelation {
+  /** The metafield value equals the specified value. */
+  Equals = 'EQUALS',
+  /** The metafield value is greater than the specified value. */
+  GreaterThan = 'GREATER_THAN',
+  /** The metafield value is less than the specified value. */
+  LessThan = 'LESS_THAN'
+}
+
+/** A condition based on integer metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldInteger = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldInteger';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldIntegerRelation;
+  /** The integer value to match against. */
+  value: Scalars['Int']['output'];
+};
+
+/** The input fields for a condition based on integer metafield values. */
+export type CollectionSourceInclusionConditionMetafieldIntegerInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldIntegerRelation;
+  /** The integer value to match against. */
+  value: Scalars['Int']['input'];
+};
+
+/** The relation for comparing integer metafield values. */
+export enum CollectionSourceInclusionConditionMetafieldIntegerRelation {
+  /** The metafield value equals the specified value. */
+  Equals = 'EQUALS',
+  /** The metafield value is greater than the specified value. */
+  GreaterThan = 'GREATER_THAN',
+  /** The metafield value is less than the specified value. */
+  LessThan = 'LESS_THAN'
+}
+
+/** A condition based on single metaobject reference metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldMetaobject = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldMetaobject';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldMetaobjectRelation;
+  /** The metaobject to match against. */
+  value: Metaobject;
+};
+
+/** The input fields for a condition based on single metaobject reference metafield values. */
+export type CollectionSourceInclusionConditionMetafieldMetaobjectInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** The relationship between the metafield value and the condition value. */
+  relation: CollectionSourceInclusionConditionMetafieldMetaobjectRelation;
+  /** The metaobject ID to match against. */
+  value: Scalars['ID']['input'];
+};
+
+/** A condition based on list of metaobject reference metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldMetaobjectList = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldMetaobjectList';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the metafield value and the condition values. */
+  relation: CollectionSourceInclusionConditionMetafieldMetaobjectListRelation;
+  /** The metaobjects to match against. */
+  values: Array<Metaobject>;
+};
+
+/** The input fields for a condition based on metaobject list reference metafield values. */
+export type CollectionSourceInclusionConditionMetafieldMetaobjectListInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the metafield value and the condition values. */
+  relation: CollectionSourceInclusionConditionMetafieldMetaobjectListRelation;
+  /** The metaobject IDs to match against. */
+  values: Array<Scalars['ID']['input']>;
+};
+
+/** The relationship between the metaobject value and the condition values. */
+export enum CollectionSourceInclusionConditionMetafieldMetaobjectListRelation {
+  /** Matches if the supplied metaobject value is equal to one or more of the values in the metafield's metaobject list. */
+  Includes = 'INCLUDES'
+}
+
+/** The relation for comparing metaobject metafield values. */
+export enum CollectionSourceInclusionConditionMetafieldMetaobjectRelation {
+  /** The metaobject value equals the condition value. */
+  Equals = 'EQUALS'
+}
+
+/** A condition based on string metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldString = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldString';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the metafield value and the condition values. */
+  relation: CollectionSourceInclusionConditionMetafieldStringRelation;
+  /** The string values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on string metafield values. */
+export type CollectionSourceInclusionConditionMetafieldStringInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the metafield value and the condition values. */
+  relation: CollectionSourceInclusionConditionMetafieldStringRelation;
+  /** The string values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** A condition based on list of string metafield values for including products in a collection. */
+export type CollectionSourceInclusionConditionMetafieldStringList = CollectionSourceInclusionCondition & CollectionSourceInclusionConditionMetafield & {
+  __typename?: 'CollectionSourceInclusionConditionMetafieldStringList';
+  /** The metafield definition to use for the condition. */
+  definition: MetafieldDefinition;
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the metafield value and the condition values. */
+  relation: CollectionSourceInclusionConditionMetafieldStringListRelation;
+  /** The string values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on string list metafield values. */
+export type CollectionSourceInclusionConditionMetafieldStringListInput = {
+  /** The ID of the metafield definition. */
+  definitionId: Scalars['ID']['input'];
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the metafield value and the condition values. */
+  relation: CollectionSourceInclusionConditionMetafieldStringListRelation;
+  /** The string values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relationship between the metafield value and the condition values. */
+export enum CollectionSourceInclusionConditionMetafieldStringListRelation {
+  /** The metafield value includes the specified value. */
+  Includes = 'INCLUDES'
+}
+
+/** The relationship between the metafield value and the condition values. */
+export enum CollectionSourceInclusionConditionMetafieldStringRelation {
+  /** The metafield value equals the specified value. */
+  Equals = 'EQUALS'
+}
+
+/** A condition based on product category IDs for including products in a collection. */
+export type CollectionSourceInclusionConditionProductCategory = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionProductCategory';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product category ID and the condition values. */
+  relation: CollectionSourceInclusionConditionProductCategoryRelation;
+  /** The product category values to match against. */
+  values: Array<CollectionSourceInclusionConditionProductCategoryValue>;
+};
+
+/** The input fields for a condition based on product categories. */
+export type CollectionSourceInclusionConditionProductCategoryInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product category and the condition values. */
+  relation: CollectionSourceInclusionConditionProductCategoryRelation;
+  /** The product category values to match against. */
+  values: Array<CollectionSourceInclusionConditionProductCategoryValueInput>;
+};
+
+/** The relation for comparing product category IDs. */
+export enum CollectionSourceInclusionConditionProductCategoryRelation {
+  /** The product category ID equals the specified value. */
+  Equals = 'EQUALS',
+  /** The product category ID does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS'
+}
+
+/** A value for a product category condition. */
+export type CollectionSourceInclusionConditionProductCategoryValue = {
+  __typename?: 'CollectionSourceInclusionConditionProductCategoryValue';
+  /** The product category to match against. */
+  category: TaxonomyCategory;
+  /** Whether to include descendants of the product category. */
+  includeDescendants: Scalars['Boolean']['output'];
+};
+
+/** The input fields for a product category value in a collection condition. */
+export type CollectionSourceInclusionConditionProductCategoryValueInput = {
+  /** The ID of the product category. */
+  categoryId: Scalars['ID']['input'];
+  /** Whether to include descendants of the product category. */
+  includeDescendants: Scalars['Boolean']['input'];
+};
+
+/** A condition based on product status for including products in a collection. */
+export type CollectionSourceInclusionConditionProductStatus = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionProductStatus';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product status and the condition values. */
+  relation: CollectionSourceInclusionConditionProductStatusRelation;
+  /** The product status values to match against. */
+  values: Array<ProductStatus>;
+};
+
+/** The input fields for a condition based on product status. */
+export type CollectionSourceInclusionConditionProductStatusInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product status and the condition values. */
+  relation: CollectionSourceInclusionConditionProductStatusRelation;
+  /** The product status values to match against. */
+  values: Array<ProductStatus>;
+};
+
+/** The relation for comparing product status. */
+export enum CollectionSourceInclusionConditionProductStatusRelation {
+  /** The product status equals the specified value. */
+  Equals = 'EQUALS',
+  /** The product status does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS'
+}
+
+/** A condition based on product tags for including products in a collection. */
+export type CollectionSourceInclusionConditionProductTag = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionProductTag';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product tag and the condition values. */
+  relation: CollectionSourceInclusionConditionProductTagRelation;
+  /** The tag values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on product tags. */
+export type CollectionSourceInclusionConditionProductTagInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product tag and the condition values. */
+  relation: CollectionSourceInclusionConditionProductTagRelation;
+  /** The tag values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relationship between the product tag and the condition values. */
+export enum CollectionSourceInclusionConditionProductTagRelation {
+  /** The product is not tagged with the specified value. */
+  NotTaggedWith = 'NOT_TAGGED_WITH',
+  /** The product is tagged with the specified value. */
+  TaggedWith = 'TAGGED_WITH'
+}
+
+/** A condition based on product titles for including products in a collection. */
+export type CollectionSourceInclusionConditionProductTitle = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionProductTitle';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product title and the condition values. */
+  relation: CollectionSourceInclusionConditionProductTitleRelation;
+  /** The title values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on product titles. */
+export type CollectionSourceInclusionConditionProductTitleInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product title and the condition values. */
+  relation: CollectionSourceInclusionConditionProductTitleRelation;
+  /** The title values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relationship between the product title and the condition values. */
+export enum CollectionSourceInclusionConditionProductTitleRelation {
+  /** The product title contains the specified value. */
+  Contains = 'CONTAINS',
+  /** The product title does not contain the specified value. */
+  DoesNotContain = 'DOES_NOT_CONTAIN',
+  /** The product title ends with the specified value. */
+  EndsWith = 'ENDS_WITH',
+  /** The product title equals the specified value. */
+  Equals = 'EQUALS',
+  /** The product title does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS',
+  /** The product title starts with the specified value. */
+  StartsWith = 'STARTS_WITH'
+}
+
+/** A condition based on product types for including products in a collection. */
+export type CollectionSourceInclusionConditionProductType = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionProductType';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product type and the condition values. */
+  relation: CollectionSourceInclusionConditionProductTypeRelation;
+  /** The product type values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on product types. */
+export type CollectionSourceInclusionConditionProductTypeInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product type and the condition values. */
+  relation: CollectionSourceInclusionConditionProductTypeRelation;
+  /** The product type values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relation for comparing product types. */
+export enum CollectionSourceInclusionConditionProductTypeRelation {
+  /** The product type contains the specified value. */
+  Contains = 'CONTAINS',
+  /** The product type does not contain the specified value. */
+  DoesNotContain = 'DOES_NOT_CONTAIN',
+  /** The product type ends with the specified value. */
+  EndsWith = 'ENDS_WITH',
+  /** The product type equals the specified value. */
+  Equals = 'EQUALS',
+  /** The product type does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS',
+  /** The product type starts with the specified value. */
+  StartsWith = 'STARTS_WITH'
+}
+
+/** A condition based on product vendors for including products in a collection. */
+export type CollectionSourceInclusionConditionProductVendor = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionProductVendor';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Specifies whether products must match any or all values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product vendor and the condition values. */
+  relation: CollectionSourceInclusionConditionProductVendorRelation;
+  /** The product vendor values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on product vendors. */
+export type CollectionSourceInclusionConditionProductVendorInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the product vendor and the condition values. */
+  relation: CollectionSourceInclusionConditionProductVendorRelation;
+  /** The product vendor values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relation for comparing product vendors. */
+export enum CollectionSourceInclusionConditionProductVendorRelation {
+  /** The product vendor contains the specified value. */
+  Contains = 'CONTAINS',
+  /** The product vendor does not contain the specified value. */
+  DoesNotContain = 'DOES_NOT_CONTAIN',
+  /** The product vendor ends with the specified value. */
+  EndsWith = 'ENDS_WITH',
+  /** The product vendor equals the specified value. */
+  Equals = 'EQUALS',
+  /** The product vendor does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS',
+  /** The product vendor starts with the specified value. */
+  StartsWith = 'STARTS_WITH'
+}
+
+/** An inclusion condition introduced in a newer API version that is not modeled by this version of the API. Clients should treat the relation and values as opaque strings. */
+export type CollectionSourceInclusionConditionUnknown = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionUnknown';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Whether products must match any or all values. Null when the condition has no concept of a match type. */
+  matchType?: Maybe<CollectionConditionMatchType>;
+  /** The relation, as a raw string. Nullable and not coerced into an enum because the set of possible relations is open-ended for unknown condition types, and some future conditions may not have a relation at all. */
+  relation?: Maybe<Scalars['String']['output']>;
+  /** The condition values, as raw strings. Nullable because some future condition types may have no values at all. */
+  values?: Maybe<Array<Scalars['String']['output']>>;
+};
+
+/** The input fields for updating a condition that determines which products are included in a collection. Exactly one condition type must be provided. */
+export type CollectionSourceInclusionConditionUpdateInput = {
+  /** An update to a condition based on boolean metafield values. */
+  metafieldBoolean?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldBooleanInput>;
+  /** An update to a condition based on decimal metafield values. */
+  metafieldDecimal?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldDecimalInput>;
+  /** An update to a condition based on integer metafield values. */
+  metafieldInteger?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldIntegerInput>;
+  /** An update to a condition based on single metaobject reference metafield values. */
+  metafieldMetaobject?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldMetaobjectInput>;
+  /** An update to a condition based on metaobject list reference metafield values. */
+  metafieldMetaobjectList?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldMetaobjectListInput>;
+  /** An update to a condition based on string metafield values. */
+  metafieldString?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldStringInput>;
+  /** An update to a condition based on string list metafield values. */
+  metafieldStringList?: InputMaybe<CollectionSourceInclusionConditionUpdateMetafieldStringListInput>;
+  /** An update to a condition based on product categories. */
+  productCategory?: InputMaybe<CollectionSourceInclusionConditionUpdateProductCategoryInput>;
+  /** An update to a condition based on product status. */
+  productStatus?: InputMaybe<CollectionSourceInclusionConditionUpdateProductStatusInput>;
+  /** An update to a condition based on product tags. */
+  productTag?: InputMaybe<CollectionSourceInclusionConditionUpdateProductTagInput>;
+  /** An update to a condition based on product titles. */
+  productTitle?: InputMaybe<CollectionSourceInclusionConditionUpdateProductTitleInput>;
+  /** An update to a condition based on product types. */
+  productType?: InputMaybe<CollectionSourceInclusionConditionUpdateProductTypeInput>;
+  /** An update to a condition based on product vendors. */
+  productVendor?: InputMaybe<CollectionSourceInclusionConditionUpdateProductVendorInput>;
+  /** An update to a condition based on variant compare at prices. */
+  variantCompareAtPrice?: InputMaybe<CollectionSourceInclusionConditionUpdateVariantCompareAtPriceInput>;
+  /** An update to a condition based on variant inventory quantities. */
+  variantInventory?: InputMaybe<CollectionSourceInclusionConditionUpdateVariantInventoryInput>;
+  /** An update to a condition based on variant prices. */
+  variantPrice?: InputMaybe<CollectionSourceInclusionConditionUpdateVariantPriceInput>;
+  /** An update to a condition based on variant titles. */
+  variantTitle?: InputMaybe<CollectionSourceInclusionConditionUpdateVariantTitleInput>;
+  /** An update to a condition based on variant weights. */
+  variantWeight?: InputMaybe<CollectionSourceInclusionConditionUpdateVariantWeightInput>;
+};
+
+/** The input fields for updating a condition based on boolean metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldBooleanInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** The relationship between the metafield value and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldBooleanRelation>;
+  /** The boolean value to match against. */
+  value?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for updating a condition based on decimal metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldDecimalInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** The relationship between the metafield value and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldDecimalRelation>;
+  /** The decimal value to match against. */
+  value?: InputMaybe<Scalars['Decimal']['input']>;
+};
+
+/** The input fields for updating a condition based on integer metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldIntegerInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** The relationship between the metafield value and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldIntegerRelation>;
+  /** The integer value to match against. */
+  value?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The input fields for updating a condition based on single metaobject reference metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldMetaobjectInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** The relationship between the metafield value and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldMetaobjectRelation>;
+  /** The metaobject ID to match against. */
+  value?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** The input fields for updating a condition based on metaobject list reference metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldMetaobjectListInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the metafield value and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldMetaobjectListRelation>;
+  /** The metaobject IDs to match against. */
+  values?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+/** The input fields for updating a condition based on string metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldStringInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the metafield value and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldStringRelation>;
+  /** The string values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on string list metafield values. */
+export type CollectionSourceInclusionConditionUpdateMetafieldStringListInput = {
+  /** The ID of the metafield definition. */
+  definitionId?: InputMaybe<Scalars['ID']['input']>;
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the metafield value and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionMetafieldStringListRelation>;
+  /** The string values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on product categories. */
+export type CollectionSourceInclusionConditionUpdateProductCategoryInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product category and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionProductCategoryRelation>;
+  /** The product category values to match against. */
+  values?: InputMaybe<Array<CollectionSourceInclusionConditionProductCategoryValueInput>>;
+};
+
+/** The input fields for updating a condition based on product status. */
+export type CollectionSourceInclusionConditionUpdateProductStatusInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product status and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionProductStatusRelation>;
+  /** The product status values to match against. */
+  values?: InputMaybe<Array<ProductStatus>>;
+};
+
+/** The input fields for updating a condition based on product tags. */
+export type CollectionSourceInclusionConditionUpdateProductTagInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product tag and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionProductTagRelation>;
+  /** The tag values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on product titles. */
+export type CollectionSourceInclusionConditionUpdateProductTitleInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product title and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionProductTitleRelation>;
+  /** The title values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on product types. */
+export type CollectionSourceInclusionConditionUpdateProductTypeInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product type and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionProductTypeRelation>;
+  /** The product type values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on product vendors. */
+export type CollectionSourceInclusionConditionUpdateProductVendorInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the product vendor and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionProductVendorRelation>;
+  /** The product vendor values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on variant compare at prices. */
+export type CollectionSourceInclusionConditionUpdateVariantCompareAtPriceInput = {
+  /** The relationship between the variant compare at price and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionVariantCompareAtPriceRelation>;
+  /** The variant compare at price to match against. Required for numeric relations and must be absent for IS_SET or IS_NOT_SET. */
+  value?: InputMaybe<MoneyInput>;
+};
+
+/** The input fields for updating a condition based on variant inventory quantities. */
+export type CollectionSourceInclusionConditionUpdateVariantInventoryInput = {
+  /** The relationship between the variant inventory and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionVariantInventoryRelation>;
+  /** The variant inventory quantity to match against. */
+  value?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** The input fields for updating a condition based on variant prices. */
+export type CollectionSourceInclusionConditionUpdateVariantPriceInput = {
+  /** The relationship between the variant price and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionVariantPriceRelation>;
+  /** The variant price to match against. */
+  value?: InputMaybe<MoneyInput>;
+};
+
+/** The input fields for updating a condition based on variant titles. */
+export type CollectionSourceInclusionConditionUpdateVariantTitleInput = {
+  /** Whether to match any or all of the values. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The relationship between the variant title and the condition values. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionVariantTitleRelation>;
+  /** The variant title values to match against. */
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** The input fields for updating a condition based on variant weights. */
+export type CollectionSourceInclusionConditionUpdateVariantWeightInput = {
+  /** The relationship between the variant weight and the condition value. */
+  relation?: InputMaybe<CollectionSourceInclusionConditionVariantWeightRelation>;
+  /** The variant weight to match against. */
+  value?: InputMaybe<WeightInput>;
+};
+
+/** A condition based on variant compare at prices for including products in a collection. */
+export type CollectionSourceInclusionConditionVariantCompareAtPrice = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionVariantCompareAtPrice';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the variant compare at price and the condition values. */
+  relation: CollectionSourceInclusionConditionVariantCompareAtPriceRelation;
+  /** The variant compare at price to match against. Null when the relation is IS_SET or IS_NOT_SET. */
+  value?: Maybe<MoneyV2>;
+};
+
+/** The input fields for a condition based on variant compare at prices. */
+export type CollectionSourceInclusionConditionVariantCompareAtPriceInput = {
+  /** The relationship between the variant compare at price and the condition value. */
+  relation: CollectionSourceInclusionConditionVariantCompareAtPriceRelation;
+  /** The variant compare at price to match against. Required for numeric relations and must be absent for IS_SET or IS_NOT_SET. */
+  value?: InputMaybe<MoneyInput>;
+};
+
+/** The relation for comparing variant compare at prices. */
+export enum CollectionSourceInclusionConditionVariantCompareAtPriceRelation {
+  /** The variant compare at price equals the specified value. */
+  Equals = 'EQUALS',
+  /** The variant compare at price is greater than the specified value. */
+  GreaterThan = 'GREATER_THAN',
+  /** The variant does not have a compare at price set. */
+  IsNotSet = 'IS_NOT_SET',
+  /** The variant has a compare at price set (indicating a price reduction). */
+  IsSet = 'IS_SET',
+  /** The variant compare at price is less than the specified value. */
+  LessThan = 'LESS_THAN',
+  /** The variant compare at price does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS'
+}
+
+/** A condition based on variant inventory quantities for including products in a collection. */
+export type CollectionSourceInclusionConditionVariantInventory = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionVariantInventory';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the variant inventory and the condition values. */
+  relation: CollectionSourceInclusionConditionVariantInventoryRelation;
+  /** The variant inventory to match against. */
+  value: Scalars['Int']['output'];
+};
+
+/** The input fields for a condition based on variant inventory quantities. */
+export type CollectionSourceInclusionConditionVariantInventoryInput = {
+  /** The relationship between the variant inventory and the condition value. */
+  relation: CollectionSourceInclusionConditionVariantInventoryRelation;
+  /** The variant inventory quantity to match against. */
+  value: Scalars['Int']['input'];
+};
+
+/** The relation for comparing variant inventory quantities. */
+export enum CollectionSourceInclusionConditionVariantInventoryRelation {
+  /** The variant inventory equals the specified value. */
+  Equals = 'EQUALS',
+  /** The variant inventory is greater than the specified value. */
+  GreaterThan = 'GREATER_THAN',
+  /** The variant inventory is less than the specified value. */
+  LessThan = 'LESS_THAN'
+}
+
+/** A condition based on variant prices for including products in a collection. */
+export type CollectionSourceInclusionConditionVariantPrice = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionVariantPrice';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the variant price and the condition values. */
+  relation: CollectionSourceInclusionConditionVariantPriceRelation;
+  /** The variant price to match against. */
+  value: MoneyV2;
+};
+
+/** The input fields for a condition based on variant prices. */
+export type CollectionSourceInclusionConditionVariantPriceInput = {
+  /** The relationship between the variant price and the condition value. */
+  relation: CollectionSourceInclusionConditionVariantPriceRelation;
+  /** The variant price to match against. */
+  value: MoneyInput;
+};
+
+/** The relation for comparing variant prices. */
+export enum CollectionSourceInclusionConditionVariantPriceRelation {
+  /** The variant price equals the specified value. */
+  Equals = 'EQUALS',
+  /** The variant price is greater than the specified value. */
+  GreaterThan = 'GREATER_THAN',
+  /** The variant price is less than the specified value. */
+  LessThan = 'LESS_THAN',
+  /** The variant price does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS'
+}
+
+/** A condition based on variant titles for including products in a collection. */
+export type CollectionSourceInclusionConditionVariantTitle = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionVariantTitle';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** Determines how many values a metafield must match against in order to satisfy this condition. Will be either at least one given value, or all of the given values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the variant title and the condition values. */
+  relation: CollectionSourceInclusionConditionVariantTitleRelation;
+  /** The variant title values to match against. */
+  values: Array<Scalars['String']['output']>;
+};
+
+/** The input fields for a condition based on variant titles. */
+export type CollectionSourceInclusionConditionVariantTitleInput = {
+  /** Whether to match any or all of the values. */
+  matchType: CollectionConditionMatchType;
+  /** The relationship between the variant title and the condition values. */
+  relation: CollectionSourceInclusionConditionVariantTitleRelation;
+  /** The variant title values to match against. */
+  values: Array<Scalars['String']['input']>;
+};
+
+/** The relation for comparing variant titles. */
+export enum CollectionSourceInclusionConditionVariantTitleRelation {
+  /** The variant title contains the specified value. */
+  Contains = 'CONTAINS',
+  /** The variant title does not contain the specified value. */
+  DoesNotContain = 'DOES_NOT_CONTAIN',
+  /** The variant title ends with the specified value. */
+  EndsWith = 'ENDS_WITH',
+  /** The variant title equals the specified value. */
+  Equals = 'EQUALS',
+  /** The variant title does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS',
+  /** The variant title starts with the specified value. */
+  StartsWith = 'STARTS_WITH'
+}
+
+/** A condition based on variant weights for including products in a collection. */
+export type CollectionSourceInclusionConditionVariantWeight = CollectionSourceInclusionCondition & {
+  __typename?: 'CollectionSourceInclusionConditionVariantWeight';
+  /** The unique identifier for this condition. */
+  id: Scalars['ID']['output'];
+  /** The relationship between the variant weight and the condition values. */
+  relation: CollectionSourceInclusionConditionVariantWeightRelation;
+  /** The variant weight to match against. */
+  value: Weight;
+};
+
+/** The input fields for a condition based on variant weights. */
+export type CollectionSourceInclusionConditionVariantWeightInput = {
+  /** The relationship between the variant weight and the condition value. */
+  relation: CollectionSourceInclusionConditionVariantWeightRelation;
+  /** The variant weight to match against. */
+  value: WeightInput;
+};
+
+/** The relation for comparing variant weights. */
+export enum CollectionSourceInclusionConditionVariantWeightRelation {
+  /** The variant weight equals the specified value. */
+  Equals = 'EQUALS',
+  /** The variant weight is greater than the specified value. */
+  GreaterThan = 'GREATER_THAN',
+  /** The variant weight is less than the specified value. */
+  LessThan = 'LESS_THAN',
+  /** The variant weight does not equal the specified value. */
+  NotEquals = 'NOT_EQUALS'
+}
+
+/** Conditions that target variants cause either the entire product to be included when satisfied or only the matching variants. */
+export enum CollectionSourceTargetType {
+  /** The entire product is included if any variant satisfies the conditions. */
+  Products = 'PRODUCTS',
+  /** Individual variants are included if they satisfy the conditions. */
+  Variants = 'VARIANTS'
+}
+
+/** Whether a collection can be referenced as a sub-collection target by another collection's source. Use this to surface ineligible targets up front (with reasons). */
+export type CollectionSubCollectionEligibility = {
+  __typename?: 'CollectionSubCollectionEligibility';
+  /** Eligibility for use as an exclusion target of a sub-collection source. */
+  exclusion: CollectionSubCollectionEligibilityState;
+  /** Eligibility for use as the inclusion target of a sub-collection source. */
+  inclusion: CollectionSubCollectionEligibilityState;
+};
+
+/** Whether a collection is eligible for one role (inclusion or exclusion) in a sub-collection relationship, plus the reason it isn't if applicable. */
+export type CollectionSubCollectionEligibilityState = {
+  __typename?: 'CollectionSubCollectionEligibilityState';
+  /** Whether the collection can be used in this sub-collection role. */
+  eligible: Scalars['Boolean']['output'];
+  /** Stable identifier describing why the collection is ineligible. Null when `eligible` is true. Clients can map this to user-facing copy or use it as a feature flag. */
+  ineligibleReason?: Maybe<SubCollectionIneligibleReason>;
+};
+
+/**
+ * A collection source whose membership comes from one or more referenced collections (sub-collections).
+ *
+ * Sub-collection sources are always non-shareable. Sharing a sub-collection source across owners is not
+ * supported because the collection references are owner-bound.
+ */
+export type CollectionSubCollectionsSource = CollectionSource & Node & {
+  __typename?: 'CollectionSubCollectionsSource';
+  /** The app that created this source, if applicable. In the case of shareable sources, this app manages this source's conditions and selections exclusively. */
+  app?: Maybe<App>;
+  /** The referenced sub-collections that supply products to this source. */
+  collections: Array<Collection>;
+  /** An optional description of the source. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The unique identifier for this source. */
+  id: Scalars['ID']['output'];
+  /** The title of the source. */
+  title: Scalars['String']['output'];
+};
 
 /** The input fields for specifying the collection to unpublish and the sales channels to remove it from. */
 export type CollectionUnpublishInput = {
@@ -10691,6 +12433,53 @@ export type CollectionUnpublishPayload = {
   userErrors: Array<UserError>;
 };
 
+/** The input fields for updating a shareable collection source. */
+export type CollectionUpdateConditionsSourceInput = {
+  /** An optional description of the source. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The exclusion rules for the source. */
+  exclusion?: InputMaybe<CollectionUpdateSourceExclusionInput>;
+  /** The ID of the source to update. */
+  id: Scalars['ID']['input'];
+  /** The inclusion rules for the source. */
+  inclusion?: InputMaybe<CollectionUpdateSourceInclusionInput>;
+  /** The title of the source. */
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The input fields required to update a collection. */
+export type CollectionUpdateInput = {
+  /** The description of the collection, in HTML format. */
+  descriptionHtml?: InputMaybe<Scalars['String']['input']>;
+  /** A unique human-friendly string for the collection. Automatically generated from the collection's title. */
+  handle?: InputMaybe<Scalars['String']['input']>;
+  /** Specifies the collection to update. */
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** The image associated with the collection. */
+  image?: InputMaybe<ImageInput>;
+  /** The metafields to associate with the collection. */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
+  /**
+   * Indicates whether a redirect is required after a new handle has been provided.
+   * If true, then the old handle is redirected to the new one automatically.
+   */
+  redirectNewHandle?: InputMaybe<Scalars['Boolean']['input']>;
+  /** SEO information for the collection. */
+  seo?: InputMaybe<SeoInput>;
+  /** The order in which the collection's products are sorted. */
+  sortOrder?: InputMaybe<CollectionSortOrder>;
+  /** The sources to create for the collection. */
+  sourcesToCreate?: InputMaybe<Array<CollectionCreateSourceTargetInput>>;
+  /** The IDs of the sources to delete from the collection. */
+  sourcesToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** The sources to update for the collection. */
+  sourcesToUpdate?: InputMaybe<Array<CollectionUpdateSourceTargetInput>>;
+  /** The theme template used when viewing the collection in a store. */
+  templateSuffix?: InputMaybe<Scalars['String']['input']>;
+  /** The title of the collection. */
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** Return type for `collectionUpdate` mutation. */
 export type CollectionUpdatePayload = {
   __typename?: 'CollectionUpdatePayload';
@@ -10700,6 +12489,74 @@ export type CollectionUpdatePayload = {
   job?: Maybe<Job>;
   /** The list of errors that occurred from executing the mutation. */
   userErrors: Array<UserError>;
+};
+
+/** The input fields for updating an exclusion condition in a collection source. */
+export type CollectionUpdateSourceExclusionConditionInput = {
+  /** The updated exclusion condition. */
+  condition: CollectionSourceExclusionConditionUpdateInput;
+  /** The ID of the exclusion condition to update. */
+  id: Scalars['ID']['input'];
+};
+
+/** The input fields for updating exclusion rules for a collection source. */
+export type CollectionUpdateSourceExclusionInput = {
+  /** The exclusion conditions to create for the source. */
+  conditionsToCreate?: InputMaybe<Array<CollectionSourceExclusionConditionInput>>;
+  /** The IDs of the exclusion conditions to delete from the source. */
+  conditionsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** The exclusion conditions to update for the source. */
+  conditionsToUpdate?: InputMaybe<Array<CollectionUpdateSourceExclusionConditionInput>>;
+  /** Whether products must match all or any of the conditions to be excluded. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The product selections to add to the source. */
+  selectionsToAdd?: InputMaybe<Array<CollectionExclusionProductSelectionInput>>;
+  /** The product selections to remove from the source. */
+  selectionsToRemove?: InputMaybe<Array<CollectionExclusionProductSelectionInput>>;
+};
+
+/** The input fields for updating a condition in a collection source. */
+export type CollectionUpdateSourceInclusionConditionInput = {
+  /** The updated condition. */
+  condition: CollectionSourceInclusionConditionUpdateInput;
+  /** The ID of the condition to update. */
+  id: Scalars['ID']['input'];
+};
+
+/** The input fields for updating inclusion rules for a collection source. */
+export type CollectionUpdateSourceInclusionInput = {
+  /** The conditions to create for the source. */
+  conditionsToCreate?: InputMaybe<Array<CollectionSourceInclusionConditionInput>>;
+  /** The IDs of the conditions to delete from the source. */
+  conditionsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** The conditions to update for the source. */
+  conditionsToUpdate?: InputMaybe<Array<CollectionUpdateSourceInclusionConditionInput>>;
+  /** Whether products must match all or any of the conditions. */
+  matchType?: InputMaybe<CollectionConditionMatchType>;
+  /** The product selections to add to the source. */
+  selectionsToAdd?: InputMaybe<Array<CollectionInclusionProductSelectionInput>>;
+  /** The product selections to remove from the source. For sources that target variants, omitting variant IDs will remove all for the product. */
+  selectionsToRemove?: InputMaybe<Array<CollectionInclusionProductSelectionInput>>;
+};
+
+/** The input fields for updating a collection source - provide the one field that represents the type of source to update. */
+export type CollectionUpdateSourceTargetInput = {
+  /** An update to a shareable conditions-based source. */
+  condition?: InputMaybe<CollectionUpdateConditionsSourceInput>;
+  /** An update to a sub-collection source whose membership comes from one or more referenced collections. */
+  subCollections?: InputMaybe<CollectionUpdateSubCollectionsSourceInput>;
+};
+
+/** The input fields for updating a sub-collection source — a source whose membership comes from one or more referenced collections. */
+export type CollectionUpdateSubCollectionsSourceInput = {
+  /** The global IDs of the sub-collections whose products supply this source. When provided, it replaces the source's current referenced collections. */
+  collectionIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** An optional description of the source. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The ID of the source to update. */
+  id: Scalars['ID']['input'];
+  /** The title of the source. */
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** The data type of a column. */
@@ -13752,6 +15609,8 @@ export type Customer = CommentEventSubject & HasEvents & HasMetafieldDefinitions
   hasTimelineComment: Scalars['Boolean']['output'];
   /** A globally-unique ID. */
   id: Scalars['ID']['output'];
+  /** The identity provider subject identifiers associated with this customer. */
+  identityProviderSubjects: Array<IdentityProviderSubject>;
   /** The image associated with the customer. */
   image: Image;
   /** The customer's last name. */
@@ -13836,6 +15695,8 @@ export type Customer = CommentEventSubject & HasEvents & HasMetafieldDefinitions
   taxExempt: Scalars['Boolean']['output'];
   /** The list of tax exemptions applied to the customer. */
   taxExemptions: Array<TaxExemption>;
+  /** The customer's tax settings. */
+  taxSettings: TaxSettings;
   /**
    * The URL to unsubscribe the customer from the mailing list.
    * @deprecated Use `defaultEmailAddress.marketingUnsubscribeUrl` instead.
@@ -14531,6 +16392,12 @@ export type CustomerInput = {
   taxExempt?: InputMaybe<Scalars['Boolean']['input']>;
   /** The list of tax exemptions to apply to the customer. */
   taxExemptions?: InputMaybe<Array<TaxExemption>>;
+  /**
+   * The marketing consent information when the customer consented to receiving marketing
+   *         material by WhatsApp. The `phone` field is required when creating a customer with WhatsApp
+   *         marketing consent information.
+   */
+  whatsAppMarketingConsent?: InputMaybe<CustomerMarketingConsentInput>;
 };
 
 /** Tracks a customer's path to purchase through their online store visits. The journey captures key moments like shop sessions that led to the order, helping merchants understand customer behavior and marketing attribution within a 30-day window. Includes the first and last sessions before an [`Order`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Order), the time between initial visit and conversion, and the customer's order position in their purchase history. */
@@ -14584,6 +16451,76 @@ export type CustomerJourneySummaryMomentsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
+
+/** The marketing consent information for one of a [customer's](https://shopify.dev/docs/api/admin-graphql/latest/objects/Customer) marketing channels. Implemented by per-channel types such as [`CustomerWhatsAppMarketingConsent`](https://shopify.dev/docs/api/admin-graphql/latest/objects/CustomerWhatsAppMarketingConsent). */
+export type CustomerMarketingConsent = {
+  /** The [source](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerConsentCollectedFrom) from which the marketing consent was collected. */
+  collectedFrom?: Maybe<CustomerConsentCollectedFrom>;
+  /** The [marketing subscription opt-in level](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerMarketingOptInLevel), as described by the M3AAWG best practices guidelines, received when the marketing consent was updated. */
+  optInLevel?: Maybe<CustomerMarketingOptInLevel>;
+  /** The [location](https://shopify.dev/docs/api/admin-graphql/latest/objects/Location) where the customer consented to receive marketing material. */
+  sourceLocation?: Maybe<Location>;
+  /** The customer's current [marketing consent state](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerMarketingConsentState) for this channel. */
+  state: CustomerMarketingConsentState;
+  /**
+   * The date and time when the marketing consent was updated.
+   *
+   * No date is provided if the customer has never updated their marketing consent for this channel.
+   */
+  updatedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+/** An error that occurs during the execution of a customer marketing consent mutation, such as [`customerWhatsAppMarketingConsentUpdate`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerWhatsAppMarketingConsentUpdate). */
+export type CustomerMarketingConsentError = DisplayableError & {
+  __typename?: 'CustomerMarketingConsentError';
+  /** The error code. */
+  code?: Maybe<CustomerMarketingConsentErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `CustomerMarketingConsentError`. */
+export enum CustomerMarketingConsentErrorCode {
+  /** The input value isn't included in the list. */
+  Inclusion = 'INCLUSION',
+  /** Unexpected internal error happened. */
+  InternalError = 'INTERNAL_ERROR',
+  /** The input value is invalid. */
+  Invalid = 'INVALID',
+  /** Missing a required argument. */
+  MissingArgument = 'MISSING_ARGUMENT'
+}
+
+/** The input fields for the marketing consent information when a [customer](https://shopify.dev/docs/api/admin-graphql/latest/objects/Customer) consented to receiving marketing material on a given channel. Used by channel-specific consent mutations such as [`customerWhatsAppMarketingConsentUpdate`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerWhatsAppMarketingConsentUpdate). */
+export type CustomerMarketingConsentInput = {
+  /** The [marketing subscription opt-in level](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerMarketingOptInLevel) that was set when the customer consented to receive marketing information. */
+  optInLevel?: InputMaybe<CustomerMarketingOptInLevel>;
+  /** Identifies the [location](https://shopify.dev/docs/api/admin-graphql/latest/objects/Location) where the customer consented to receiving marketing material. */
+  sourceLocationId?: InputMaybe<Scalars['ID']['input']>;
+  /** The [marketing consent state](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerMarketingConsentState) to set for the customer on this channel. */
+  state: CustomerMarketingConsentState;
+  /**
+   * The date and time when the customer consented to receive marketing material.
+   * If no date is provided, then the date and time when the consent information was sent is used.
+   */
+  updatedAt?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** The valid marketing consent states for a customer on a given marketing channel. Used by the [`CustomerMarketingConsent`](https://shopify.dev/docs/api/admin-graphql/latest/interfaces/CustomerMarketingConsent) interface and by channel-specific consent mutations. */
+export enum CustomerMarketingConsentState {
+  /** The customer has never subscribed to marketing on this channel. This is the default state for any channel the customer has not interacted with. Read-only: cannot be set as an input. */
+  NeverSubscribed = 'NEVER_SUBSCRIBED',
+  /** The customer is in the process of subscribing to marketing on this channel, for example, pending an opt-in confirmation. */
+  Pending = 'PENDING',
+  /** The customer's personal data is erased. This value is internally-set and read-only. */
+  Redacted = 'REDACTED',
+  /** The customer is subscribed to marketing on this channel. */
+  Subscribed = 'SUBSCRIBED',
+  /** The customer isn't currently subscribed to marketing on this channel but was previously subscribed. */
+  Unsubscribed = 'UNSUBSCRIBED'
+}
 
 /**
  * The possible values for the marketing subscription opt-in level enabled at the time the customer consented to receive marketing information.
@@ -15318,6 +17255,8 @@ export type CustomerPhoneNumber = {
    * @deprecated Use `smsMarketingConsent.sourceLocation` instead.
    */
   sourceLocation?: Maybe<Location>;
+  /** The [WhatsApp marketing consent](https://shopify.dev/docs/api/admin-graphql/latest/objects/CustomerWhatsAppMarketingConsent) information for the customer's phone number. Update with the [`customerWhatsAppMarketingConsentUpdate`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerWhatsAppMarketingConsentUpdate) mutation. */
+  whatsAppMarketingConsent: CustomerWhatsAppMarketingConsent;
 };
 
 /** The valid tiers for the predicted spend of a customer with a shop. */
@@ -15936,6 +17875,42 @@ export type CustomerVisitProductInfoEdge = {
   node: CustomerVisitProductInfo;
 };
 
+/** The WhatsApp marketing consent information for a [customer's phone number](https://shopify.dev/docs/api/admin-graphql/latest/objects/CustomerPhoneNumber). Implements the [`CustomerMarketingConsent`](https://shopify.dev/docs/api/admin-graphql/latest/interfaces/CustomerMarketingConsent) interface. Use the [`customerWhatsAppMarketingConsentUpdate`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerWhatsAppMarketingConsentUpdate) mutation to change it. */
+export type CustomerWhatsAppMarketingConsent = CustomerMarketingConsent & {
+  __typename?: 'CustomerWhatsAppMarketingConsent';
+  /** The [source](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerConsentCollectedFrom) from which the marketing consent was collected. */
+  collectedFrom?: Maybe<CustomerConsentCollectedFrom>;
+  /** The [marketing subscription opt-in level](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerMarketingOptInLevel), as described by the M3AAWG best practices guidelines, received when the marketing consent was updated. */
+  optInLevel?: Maybe<CustomerMarketingOptInLevel>;
+  /** The [location](https://shopify.dev/docs/api/admin-graphql/latest/objects/Location) where the customer consented to receive marketing material. */
+  sourceLocation?: Maybe<Location>;
+  /** The customer's current [marketing consent state](https://shopify.dev/docs/api/admin-graphql/latest/enums/CustomerMarketingConsentState) for this channel. */
+  state: CustomerMarketingConsentState;
+  /**
+   * The date and time when the marketing consent was updated.
+   *
+   * No date is provided if the customer has never updated their marketing consent for this channel.
+   */
+  updatedAt?: Maybe<Scalars['DateTime']['output']>;
+};
+
+/** The input fields for updating WhatsApp marketing consent information for a given customer ID. */
+export type CustomerWhatsAppMarketingConsentUpdateInput = {
+  /** The ID of the [customer](https://shopify.dev/docs/api/admin-graphql/latest/objects/Customer) to update the WhatsApp marketing consent information for. The customer must have a unique phone number associated to the record. If not, add the phone number using the [`customerUpdate`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerUpdate) mutation first. */
+  customerId: Scalars['ID']['input'];
+  /** The marketing consent information when the customer consented to receiving marketing material by WhatsApp. */
+  whatsAppMarketingConsent: CustomerMarketingConsentInput;
+};
+
+/** Return type for `customerWhatsAppMarketingConsentUpdate` mutation. */
+export type CustomerWhatsAppMarketingConsentUpdatePayload = {
+  __typename?: 'CustomerWhatsAppMarketingConsentUpdatePayload';
+  /** The [customer phone number](https://shopify.dev/docs/api/admin-graphql/latest/objects/CustomerPhoneNumber) with the updated WhatsApp marketing consent information. */
+  customerPhoneNumber?: Maybe<CustomerPhoneNumber>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<CustomerMarketingConsentError>;
+};
+
 /** A shop's data sale opt out page. */
 export type DataSaleOptOutPage = {
   __typename?: 'DataSaleOptOutPage';
@@ -16152,6 +18127,236 @@ export type DeliveryBrandedPromise = {
   handle: Scalars['String']['output'];
   /** The name of the branded promise.  For example: `Shop Promise`. */
   name: Scalars['String']['output'];
+};
+
+/**
+ * A shipping option with rates calculated by a carrier service.
+ *
+ * Carrier-calculated options fetch real-time rates from carriers(e.g., UPS, FedEx) at checkout
+ * instead of using merchant-defined fixed prices.
+ */
+export type DeliveryCarrierCalculatedOptionDefinition = DeliveryOptionDefinition & {
+  __typename?: 'DeliveryCarrierCalculatedOptionDefinition';
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The cart subtotal required for free shipping. Null if no threshold is set. */
+  freeDeliveryMinimumValue?: Maybe<MoneyV2>;
+  /** A globally unique ID for this shipping option. */
+  id: Scalars['ID']['output'];
+  /** Collections that any rate group in this shipping option applies to. */
+  includedCollections?: Maybe<CollectionConnection>;
+  /** Origin locations that any rate group in this shipping option applies to. */
+  includedLocations?: Maybe<LocationConnection>;
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive: Scalars['Boolean']['output'];
+  /** The rate groups for this carrier-calculated shipping option. */
+  rateGroups?: Maybe<DeliveryCarrierCalculatedRateGroupConnection>;
+};
+
+
+/**
+ * A shipping option with rates calculated by a carrier service.
+ *
+ * Carrier-calculated options fetch real-time rates from carriers(e.g., UPS, FedEx) at checkout
+ * instead of using merchant-defined fixed prices.
+ */
+export type DeliveryCarrierCalculatedOptionDefinitionIncludedCollectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with rates calculated by a carrier service.
+ *
+ * Carrier-calculated options fetch real-time rates from carriers(e.g., UPS, FedEx) at checkout
+ * instead of using merchant-defined fixed prices.
+ */
+export type DeliveryCarrierCalculatedOptionDefinitionIncludedLocationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with rates calculated by a carrier service.
+ *
+ * Carrier-calculated options fetch real-time rates from carriers(e.g., UPS, FedEx) at checkout
+ * instead of using merchant-defined fixed prices.
+ */
+export type DeliveryCarrierCalculatedOptionDefinitionRateGroupsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for creating a carrier-calculated shipping option. */
+export type DeliveryCarrierCalculatedOptionDefinitionCreateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** Whether this shipping option is active and shown to buyers. Defaults to true. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The rate groups to create for this shipping option. At this time, only a single rate group is supported for carrier calculated shipping options. */
+  rateGroups: Array<DeliveryCarrierCalculatedRateGroupCreateInput>;
+};
+
+/** The input fields for updating a carrier-calculated shipping option. */
+export type DeliveryCarrierCalculatedOptionDefinitionUpdateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency?: InputMaybe<CurrencyCode>;
+  /** Description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Null clears the existing threshold. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** The ID of the carrier-calculated shipping option to update. */
+  id: Scalars['ID']['input'];
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Rate groups to create for this shipping option. At this time, only a single rate group is supported for carrier calculated shipping options. */
+  rateGroupsToCreate?: InputMaybe<Array<DeliveryCarrierCalculatedRateGroupCreateInput>>;
+  /** The IDs of rate groups to delete from this shipping option. */
+  rateGroupsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Rate groups to update for this shipping option. Only the existing single rate group is supported. */
+  rateGroupsToUpdate?: InputMaybe<Array<DeliveryCarrierCalculatedRateGroupUpdateInput>>;
+};
+
+/**
+ * A rate group for a carrier-calculated shipping option.
+ *
+ * Sets the carrier service, rate adjustments,
+ * and carrier-provided services offered at checkout.
+ */
+export type DeliveryCarrierCalculatedRateGroup = DeliveryOptionDefinitionRateGroup & {
+  __typename?: 'DeliveryCarrierCalculatedRateGroup';
+  /** The flat amount added to or subtracted from carrier rates. */
+  absoluteAdjustment?: Maybe<MoneyV2>;
+  /**
+   * Whether new services from this carrier are automatically included at checkout.
+   * When true, buyers see any service that isn't excluded.
+   * When false, buyers see only included services.
+   */
+  autoIncludeNewServices: Scalars['Boolean']['output'];
+  /** The carrier service that provides rates for this rate group. */
+  carrierService: DeliveryCarrierService;
+  /** Conditions that limit this rate group to specific collections or origin locations. */
+  conditions: DeliveryRateGroupConditions;
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /**
+   * The percentage added to or subtracted from carrier rates.
+   * Applied after `absoluteAdjustment`. A value of 10 means +10%.
+   */
+  percentageAdjustment?: Maybe<Scalars['Int']['output']>;
+  /** Carrier-provided services included or excluded for this rate group. */
+  serviceConfiguration: Array<DeliveryCarrierCalculatedRateGroupService>;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryCarrierCalculatedRateGroups. */
+export type DeliveryCarrierCalculatedRateGroupConnection = {
+  __typename?: 'DeliveryCarrierCalculatedRateGroupConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryCarrierCalculatedRateGroupEdge>;
+  /** A list of nodes that are contained in DeliveryCarrierCalculatedRateGroupEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryCarrierCalculatedRateGroup>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a rate group for a carrier-calculated shipping option. */
+export type DeliveryCarrierCalculatedRateGroupCreateInput = {
+  /** The flat amount added to or subtracted from carrier rates. */
+  absoluteAdjustment?: InputMaybe<MoneyInput>;
+  /**
+   * Whether new services from this carrier are automatically included at checkout.
+   * When omitted, defaults to true. Set to false to offer only explicitly
+   * included services for carriers that support service discovery.
+   */
+  autoIncludeNewServices?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The ID of the carrier service to use for this rate group. */
+  carrierServiceId: Scalars['ID']['input'];
+  /** Collection and origin location conditions for this rate group. */
+  conditions?: InputMaybe<DeliveryRateConditionsCreateInput>;
+  /** The percentage added to or subtracted from carrier rates. */
+  percentageAdjustment?: InputMaybe<Scalars['Int']['input']>;
+  /**
+   * Carrier-provided services to include or exclude.
+   * Services not listed follow the default behavior based on `autoIncludeNewServices`.
+   */
+  serviceConfiguration?: InputMaybe<Array<DeliveryCarrierCalculatedRateGroupServiceInput>>;
+};
+
+/** An auto-generated type which holds one DeliveryCarrierCalculatedRateGroup and a cursor during pagination. */
+export type DeliveryCarrierCalculatedRateGroupEdge = {
+  __typename?: 'DeliveryCarrierCalculatedRateGroupEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryCarrierCalculatedRateGroupEdge. */
+  node: DeliveryCarrierCalculatedRateGroup;
+};
+
+/**
+ * A carrier-provided service within a carrier-calculated rate group.
+ *
+ * Represents an individual service that the merchant has explicitly included or excluded.
+ */
+export type DeliveryCarrierCalculatedRateGroupService = {
+  __typename?: 'DeliveryCarrierCalculatedRateGroupService';
+  /** The name of the carrier-provided service. */
+  name: Scalars['String']['output'];
+  /** Whether this service is included or excluded at checkout. */
+  status: DeliveryCarrierCalculatedRateGroupServiceStatus;
+};
+
+/** The input fields for including or excluding a carrier-provided service in a rate group. */
+export type DeliveryCarrierCalculatedRateGroupServiceInput = {
+  /** The name of the carrier-provided service. */
+  name: Scalars['String']['input'];
+  /** Whether this service is included or excluded at checkout. */
+  status: DeliveryCarrierCalculatedRateGroupServiceStatus;
+};
+
+/** Whether a carrier-provided service is included at checkout. */
+export enum DeliveryCarrierCalculatedRateGroupServiceStatus {
+  /** The service is excluded at checkout. */
+  Excluded = 'EXCLUDED',
+  /** The service is included at checkout. */
+  Included = 'INCLUDED'
+}
+
+/** The input fields for updating a rate group for a carrier-calculated shipping option. */
+export type DeliveryCarrierCalculatedRateGroupUpdateInput = {
+  /** The flat amount added to or subtracted from carrier rates. */
+  absoluteAdjustment?: InputMaybe<MoneyInput>;
+  /**
+   * Whether new services from this carrier are automatically included at checkout.
+   * When true, buyers see any service that isn't excluded.
+   * When false, buyers see only included services.
+   */
+  autoIncludeNewServices?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The ID of the carrier service that provides rates for this shipping option. */
+  carrierServiceId?: InputMaybe<Scalars['ID']['input']>;
+  /** Collection and origin location conditions for this rate group. */
+  conditions?: InputMaybe<DeliveryRateConditionsUpdateInput>;
+  /** The ID of the rate group to update */
+  id: Scalars['ID']['input'];
+  /** The percentage added to or subtracted from carrier rates. */
+  percentageAdjustment?: InputMaybe<Scalars['Int']['input']>;
+  /** Carrier-provided services to include or exclude. Replaces the existing configuration. */
+  serviceConfiguration?: InputMaybe<Array<DeliveryCarrierCalculatedRateGroupServiceInput>>;
 };
 
 /**
@@ -16876,6 +19081,204 @@ export type DeliveryCustomizationUpdatePayload = {
   userErrors: Array<DeliveryCustomizationError>;
 };
 
+/**
+ * A fixed-price shipping rate.
+ *
+ * Flat rates charge the same price regardless of cart value or weight,
+ * and may include optional transit time estimates.
+ */
+export type DeliveryFlatRate = DeliveryRate & {
+  __typename?: 'DeliveryFlatRate';
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /** The fixed price charged for this rate. */
+  price: MoneyV2;
+  /** The maximum transit time estimate in seconds. */
+  transitTimeMaxSeconds?: Maybe<Scalars['Int']['output']>;
+  /** The minimum transit time estimate in seconds. */
+  transitTimeMinSeconds?: Maybe<Scalars['Int']['output']>;
+};
+
+/** The input fields for creating a flat rate. */
+export type DeliveryFlatRateCreateInput = {
+  /** The fixed price charged for this rate. */
+  price: MoneyInput;
+  /** The maximum estimated transit time in seconds. */
+  transitTimeMaxSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** The minimum estimated transit time in seconds. */
+  transitTimeMinSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/**
+ * A flat rate group for a shipping option.
+ *
+ * Contains one fixed-price rate and optional collection or origin location conditions.
+ */
+export type DeliveryFlatRateGroup = DeliveryOptionDefinitionRateGroup & {
+  __typename?: 'DeliveryFlatRateGroup';
+  /** Conditions that limit this rate group to specific collections or origin locations. */
+  conditions: DeliveryRateGroupConditions;
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /** The fixed-price rate and optional transit time. */
+  rate: DeliveryFlatRate;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryFlatRateGroups. */
+export type DeliveryFlatRateGroupConnection = {
+  __typename?: 'DeliveryFlatRateGroupConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryFlatRateGroupEdge>;
+  /** A list of nodes that are contained in DeliveryFlatRateGroupEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryFlatRateGroup>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a flat rate group. */
+export type DeliveryFlatRateGroupCreateInput = {
+  /** Collection and origin location conditions for this rate group. */
+  conditions?: InputMaybe<DeliveryRateConditionsCreateInput>;
+  /** The fixed-price rate and optional transit time. */
+  rate: DeliveryFlatRateCreateInput;
+};
+
+/** An auto-generated type which holds one DeliveryFlatRateGroup and a cursor during pagination. */
+export type DeliveryFlatRateGroupEdge = {
+  __typename?: 'DeliveryFlatRateGroupEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryFlatRateGroupEdge. */
+  node: DeliveryFlatRateGroup;
+};
+
+/** The input fields for updating a flat rate group. */
+export type DeliveryFlatRateGroupUpdateInput = {
+  /** Collection and origin location conditions for this rate group. */
+  conditions?: InputMaybe<DeliveryRateConditionsUpdateInput>;
+  /** The globally unique ID of the flat rate group to update. */
+  id: Scalars['ID']['input'];
+  /** Updates to the fixed-price rate and optional transit time. */
+  rate?: InputMaybe<DeliveryFlatRateUpdateInput>;
+};
+
+/**
+ * A shipping option with fixed-price rates.
+ *
+ * Flat rate options charge the same price regardless of cart value or weight.
+ */
+export type DeliveryFlatRateOptionDefinition = DeliveryOptionDefinition & {
+  __typename?: 'DeliveryFlatRateOptionDefinition';
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The cart subtotal required for free shipping. Null if no threshold is set. */
+  freeDeliveryMinimumValue?: Maybe<MoneyV2>;
+  /** A globally unique ID for this shipping option. */
+  id: Scalars['ID']['output'];
+  /** Collections that any rate group in this shipping option applies to. */
+  includedCollections?: Maybe<CollectionConnection>;
+  /** Origin locations that any rate group in this shipping option applies to. */
+  includedLocations?: Maybe<LocationConnection>;
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive: Scalars['Boolean']['output'];
+  /** The name shown to buyers for this shipping option. */
+  name: Scalars['String']['output'];
+  /** The flat rate groups for this shipping option. */
+  rateGroups?: Maybe<DeliveryFlatRateGroupConnection>;
+};
+
+
+/**
+ * A shipping option with fixed-price rates.
+ *
+ * Flat rate options charge the same price regardless of cart value or weight.
+ */
+export type DeliveryFlatRateOptionDefinitionIncludedCollectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with fixed-price rates.
+ *
+ * Flat rate options charge the same price regardless of cart value or weight.
+ */
+export type DeliveryFlatRateOptionDefinitionIncludedLocationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with fixed-price rates.
+ *
+ * Flat rate options charge the same price regardless of cart value or weight.
+ */
+export type DeliveryFlatRateOptionDefinitionRateGroupsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for creating a flat rate shipping option. */
+export type DeliveryFlatRateOptionDefinitionCreateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** Whether this shipping option is active and shown to buyers. Defaults to true. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The name shown to buyers for this shipping option. */
+  name: Scalars['String']['input'];
+  /** The flat rate groups for this shipping option. */
+  rateGroups?: InputMaybe<Array<DeliveryFlatRateGroupCreateInput>>;
+};
+
+/** The input fields for updating a flat rate shipping option. */
+export type DeliveryFlatRateOptionDefinitionUpdateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency?: InputMaybe<CurrencyCode>;
+  /** Optional description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Null clears the threshold. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** The globally unique ID of the flat rate shipping option to update. */
+  id: Scalars['ID']['input'];
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The name shown to buyers for this shipping option. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Rate groups to create for this shipping option. */
+  rateGroupsToCreate?: InputMaybe<Array<DeliveryFlatRateGroupCreateInput>>;
+  /** The IDs of rate groups to delete from this shipping option. */
+  rateGroupsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Rate groups to update for this shipping option. */
+  rateGroupsToUpdate?: InputMaybe<Array<DeliveryFlatRateGroupUpdateInput>>;
+};
+
+/** The input fields for updating a flat rate. */
+export type DeliveryFlatRateUpdateInput = {
+  /** The fixed price charged for this rate. */
+  price?: InputMaybe<MoneyInput>;
+  /** The maximum estimated transit time in seconds. */
+  transitTimeMaxSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** The minimum estimated transit time in seconds. */
+  transitTimeMinSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
 /** Local pickup settings associated with a location. */
 export type DeliveryLocalPickupSettings = {
   __typename?: 'DeliveryLocalPickupSettings';
@@ -17157,6 +19560,96 @@ export enum DeliveryMethodType {
   Shipping = 'SHIPPING'
 }
 
+/** A shipping option shown to buyers at checkout. Implemented by concrete option types. */
+export type DeliveryOptionDefinition = {
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The cart subtotal required for free shipping. Null if no threshold is set. */
+  freeDeliveryMinimumValue?: Maybe<MoneyV2>;
+  /** A globally unique ID for this shipping option. */
+  id: Scalars['ID']['output'];
+  /** Collections that any rate group in this shipping option applies to. */
+  includedCollections?: Maybe<CollectionConnection>;
+  /** Origin locations that any rate group in this shipping option applies to. */
+  includedLocations?: Maybe<LocationConnection>;
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive: Scalars['Boolean']['output'];
+};
+
+
+/** A shipping option shown to buyers at checkout. Implemented by concrete option types. */
+export type DeliveryOptionDefinitionIncludedCollectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** A shipping option shown to buyers at checkout. Implemented by concrete option types. */
+export type DeliveryOptionDefinitionIncludedLocationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryOptionDefinitions. */
+export type DeliveryOptionDefinitionConnection = {
+  __typename?: 'DeliveryOptionDefinitionConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryOptionDefinitionEdge>;
+  /** A list of nodes that are contained in DeliveryOptionDefinitionEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryOptionDefinition>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a shipping option. Provide exactly one option type. */
+export type DeliveryOptionDefinitionCreateInput = {
+  /** A carrier-calculated shipping option. */
+  carrierCalculated?: InputMaybe<DeliveryCarrierCalculatedOptionDefinitionCreateInput>;
+  /** A flat rate shipping option. */
+  flatRate?: InputMaybe<DeliveryFlatRateOptionDefinitionCreateInput>;
+  /** A value-based shipping option. */
+  valueBased?: InputMaybe<DeliveryValueBasedOptionDefinitionCreateInput>;
+  /** A weight-based shipping option. */
+  weightBased?: InputMaybe<DeliveryWeightBasedOptionDefinitionCreateInput>;
+};
+
+/** An auto-generated type which holds one DeliveryOptionDefinition and a cursor during pagination. */
+export type DeliveryOptionDefinitionEdge = {
+  __typename?: 'DeliveryOptionDefinitionEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryOptionDefinitionEdge. */
+  node: DeliveryOptionDefinition;
+};
+
+/** A delivery rate group within an option definition. */
+export type DeliveryOptionDefinitionRateGroup = {
+  /** Conditions that scope this rate group to specific collections or origin locations. */
+  conditions: DeliveryRateGroupConditions;
+  /** A globally-unique ID. */
+  id: Scalars['ID']['output'];
+};
+
+/** The input fields for updating a shipping option. Provide exactly one option type. */
+export type DeliveryOptionDefinitionUpdateInput = {
+  /** A carrier-calculated shipping option to update. */
+  carrierCalculated?: InputMaybe<DeliveryCarrierCalculatedOptionDefinitionUpdateInput>;
+  /** A flat rate shipping option to update. */
+  flatRate?: InputMaybe<DeliveryFlatRateOptionDefinitionUpdateInput>;
+  /** A value-based shipping option to update. */
+  valueBased?: InputMaybe<DeliveryValueBasedOptionDefinitionUpdateInput>;
+  /** A weight-based shipping option to update. */
+  weightBased?: InputMaybe<DeliveryWeightBasedOptionDefinitionUpdateInput>;
+};
+
 /**
  * A participant defines carrier-calculated rates for shipping services
  * with a possible merchant-defined fixed fee or a percentage-of-rate fee.
@@ -17238,6 +19731,8 @@ export type DeliveryProfile = Node & {
   __typename?: 'DeliveryProfile';
   /** The number of active shipping rates for the profile. */
   activeMethodDefinitionsCount: Scalars['Int']['output'];
+  /** Whether this delivery profile covers every shippable product variant in the shop. Rates from a profile with `coversAllItems: true` apply to all items at checkout, overriding any explicit product or variant assignments. */
+  coversAllItems: Scalars['Boolean']['output'];
   /** Whether this is the default profile. */
   default: Scalars['Boolean']['output'];
   /** A globally-unique ID. */
@@ -17364,6 +19859,14 @@ export type DeliveryProfileEdge = {
 export type DeliveryProfileInput = {
   /** The list of condition IDs to delete. */
   conditionsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /**
+   * Whether this delivery profile covers all items in the shop. Providing this field requires
+   * the shop to be enabled and is only supported on app-owned shipping profiles. Set it to `true`
+   * to make the profile cover all shippable items, or `false` to disable this behavior. When omitted
+   * on create, the profile is created with `coversAllItems: false`. When omitted on update, the
+   * existing value is preserved.
+   */
+  coversAllItems?: InputMaybe<Scalars['Boolean']['input']>;
   /**
    * The list of location groups to be created in the delivery profile.
    *
@@ -17635,6 +20138,42 @@ export type DeliveryProvinceInput = {
   code: Scalars['String']['input'];
 };
 
+/**
+ * A shipping rate with a price and optional transit time.
+ *
+ * Rates define the price charged to buyers for a shipping option.
+ */
+export type DeliveryRate = {
+  /** The price charged for this rate. */
+  price: MoneyV2;
+  /** The maximum transit time estimate in seconds. */
+  transitTimeMaxSeconds?: Maybe<Scalars['Int']['output']>;
+  /** The minimum transit time estimate in seconds. */
+  transitTimeMinSeconds?: Maybe<Scalars['Int']['output']>;
+};
+
+/** The input fields for conditions that limit a rate group to specific collections or origin locations. */
+export type DeliveryRateConditionsCreateInput = {
+  /** Collection IDs to add. The rate group applies only to products in these collections. */
+  collectionsToAdd?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Origin location IDs to add. The rate group applies only to shipments from these locations. */
+  originLocationsToAdd?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+/** The input fields for conditions that limit a rate group to specific collections or origin locations. */
+export type DeliveryRateConditionsUpdateInput = {
+  /** Collection IDs to add. The rate group applies only to products in these collections. */
+  collectionsToAdd?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Collection IDs to remove. */
+  collectionsToRemove?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Origin location IDs to add. The rate group applies only to shipments from these locations. */
+  originLocationsToAdd?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Origin location IDs to remove. */
+  originLocationsToRemove?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Whether to remove all collection conditions so the rate group applies to all products. */
+  resetToAllProducts?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 /** The merchant-defined rate of the [DeliveryMethodDefinition](https://shopify.dev/api/admin-graphql/latest/objects/DeliveryMethodDefinition). */
 export type DeliveryRateDefinition = Node & {
   __typename?: 'DeliveryRateDefinition';
@@ -17650,6 +20189,51 @@ export type DeliveryRateDefinitionInput = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** The price of the rate definition. */
   price: MoneyInput;
+};
+
+/**
+ * Conditions that limit a rate group to specific collections or origin locations.
+ *
+ * When conditions are set, the rate group applies only to matching shipments.
+ */
+export type DeliveryRateGroupConditions = {
+  __typename?: 'DeliveryRateGroupConditions';
+  /** Collections this rate group applies to. Null means the rate group applies to all products. */
+  collections?: Maybe<CollectionConnection>;
+  /** The number of collections this rate group applies to. Null when it applies to all products. */
+  collectionsCount?: Maybe<Count>;
+  /** Origin locations this rate group applies to. */
+  originLocations: LocationConnection;
+  /** The number of origin locations this rate group applies to. */
+  originLocationsCount: Count;
+};
+
+
+/**
+ * Conditions that limit a rate group to specific collections or origin locations.
+ *
+ * When conditions are set, the rate group applies only to matching shipments.
+ */
+export type DeliveryRateGroupConditionsCollectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * Conditions that limit a rate group to specific collections or origin locations.
+ *
+ * When conditions are set, the rate group applies only to matching shipments.
+ */
+export type DeliveryRateGroupConditionsOriginLocationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /** A rate provided by a merchant-defined rate or a participant. */
@@ -17681,6 +20265,518 @@ export type DeliveryUpdateConditionInput = {
   id: Scalars['ID']['input'];
   /** The operator to use for comparison. */
   operator?: InputMaybe<DeliveryConditionOperator>;
+};
+
+/**
+ * A shipping option with rates based on cart value.
+ *
+ * Value-based options charge different rates depending on cart value,
+ * using tiers that define price thresholds (e.g., "$5 shipping under $50, $2 shipping over $50").
+ */
+export type DeliveryValueBasedOptionDefinition = DeliveryOptionDefinition & {
+  __typename?: 'DeliveryValueBasedOptionDefinition';
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The cart subtotal required for free shipping. Null if no threshold is set. */
+  freeDeliveryMinimumValue?: Maybe<MoneyV2>;
+  /** A globally unique ID for this shipping option. */
+  id: Scalars['ID']['output'];
+  /** Collections that any rate group in this shipping option applies to. */
+  includedCollections?: Maybe<CollectionConnection>;
+  /** Origin locations that any rate group in this shipping option applies to. */
+  includedLocations?: Maybe<LocationConnection>;
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive: Scalars['Boolean']['output'];
+  /** The name shown to buyers for this shipping option. */
+  name: Scalars['String']['output'];
+  /** The rate groups for this value-based shipping option. */
+  rateGroups?: Maybe<DeliveryValueBasedRateGroupConnection>;
+};
+
+
+/**
+ * A shipping option with rates based on cart value.
+ *
+ * Value-based options charge different rates depending on cart value,
+ * using tiers that define price thresholds (e.g., "$5 shipping under $50, $2 shipping over $50").
+ */
+export type DeliveryValueBasedOptionDefinitionIncludedCollectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with rates based on cart value.
+ *
+ * Value-based options charge different rates depending on cart value,
+ * using tiers that define price thresholds (e.g., "$5 shipping under $50, $2 shipping over $50").
+ */
+export type DeliveryValueBasedOptionDefinitionIncludedLocationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with rates based on cart value.
+ *
+ * Value-based options charge different rates depending on cart value,
+ * using tiers that define price thresholds (e.g., "$5 shipping under $50, $2 shipping over $50").
+ */
+export type DeliveryValueBasedOptionDefinitionRateGroupsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for creating a value-based shipping option. */
+export type DeliveryValueBasedOptionDefinitionCreateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** Whether this shipping option is active and shown to buyers. Defaults to true. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The name shown to buyers for this shipping option. */
+  name: Scalars['String']['input'];
+  /** Rate groups to create for this shipping option. */
+  rateGroups: Array<DeliveryValueBasedRateGroupCreateInput>;
+};
+
+/** The input fields for updating a value-based shipping option. */
+export type DeliveryValueBasedOptionDefinitionUpdateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency?: InputMaybe<CurrencyCode>;
+  /** Description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Null clears the threshold. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** The ID of the value-based shipping option to update. */
+  id: Scalars['ID']['input'];
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The name shown to buyers for this shipping option. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Rate groups to create for this shipping option. */
+  rateGroupsToCreate?: InputMaybe<Array<DeliveryValueBasedRateGroupCreateInput>>;
+  /** The IDs of rate groups to delete from this shipping option. */
+  rateGroupsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Rate groups to update for this shipping option. */
+  rateGroupsToUpdate?: InputMaybe<Array<DeliveryValueBasedRateGroupUpdateInput>>;
+};
+
+/**
+ * A value-based shipping rate.
+ *
+ * Defines price, optional transit time estimates, and the cart-value range for this rate.
+ */
+export type DeliveryValueBasedRate = DeliveryRate & {
+  __typename?: 'DeliveryValueBasedRate';
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /** The maximum cart value (inclusive) for this rate. Null means no upper limit. */
+  maxValue?: Maybe<MoneyV2>;
+  /** The minimum cart value (inclusive) for this rate. */
+  minValue: MoneyV2;
+  /** The price charged for this rate. */
+  price: MoneyV2;
+  /** The maximum transit time estimate in seconds. */
+  transitTimeMaxSeconds?: Maybe<Scalars['Int']['output']>;
+  /** The minimum transit time estimate in seconds. */
+  transitTimeMinSeconds?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryValueBasedRates. */
+export type DeliveryValueBasedRateConnection = {
+  __typename?: 'DeliveryValueBasedRateConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryValueBasedRateEdge>;
+  /** A list of nodes that are contained in DeliveryValueBasedRateEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryValueBasedRate>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a value-based rate. */
+export type DeliveryValueBasedRateCreateInput = {
+  /** The maximum cart value (inclusive) for this rate. Omit for no upper limit. */
+  maxValue?: InputMaybe<MoneyInput>;
+  /** The minimum cart value (inclusive) for this rate. */
+  minValue: MoneyInput;
+  /** The price charged for this rate. */
+  price: MoneyInput;
+  /** The maximum transit time estimate in seconds. */
+  transitTimeMaxSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** The minimum transit time estimate in seconds. */
+  transitTimeMinSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** An auto-generated type which holds one DeliveryValueBasedRate and a cursor during pagination. */
+export type DeliveryValueBasedRateEdge = {
+  __typename?: 'DeliveryValueBasedRateEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryValueBasedRateEdge. */
+  node: DeliveryValueBasedRate;
+};
+
+/**
+ * A rate group for a value-based shipping option.
+ *
+ * Contains rates that define price tiers based on cart value.
+ */
+export type DeliveryValueBasedRateGroup = DeliveryOptionDefinitionRateGroup & {
+  __typename?: 'DeliveryValueBasedRateGroup';
+  /** Conditions that limit this rate group to specific collections or origin locations. */
+  conditions: DeliveryRateGroupConditions;
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /** The value-based rates in this rate group. */
+  rates: DeliveryValueBasedRateConnection;
+};
+
+
+/**
+ * A rate group for a value-based shipping option.
+ *
+ * Contains rates that define price tiers based on cart value.
+ */
+export type DeliveryValueBasedRateGroupRatesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryValueBasedRateGroups. */
+export type DeliveryValueBasedRateGroupConnection = {
+  __typename?: 'DeliveryValueBasedRateGroupConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryValueBasedRateGroupEdge>;
+  /** A list of nodes that are contained in DeliveryValueBasedRateGroupEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryValueBasedRateGroup>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a rate group for a value-based shipping option. */
+export type DeliveryValueBasedRateGroupCreateInput = {
+  /** Collection and origin location conditions for this rate group. */
+  conditions: DeliveryRateConditionsCreateInput;
+  /** The rates to create in this rate group. */
+  rates: Array<DeliveryValueBasedRateCreateInput>;
+};
+
+/** An auto-generated type which holds one DeliveryValueBasedRateGroup and a cursor during pagination. */
+export type DeliveryValueBasedRateGroupEdge = {
+  __typename?: 'DeliveryValueBasedRateGroupEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryValueBasedRateGroupEdge. */
+  node: DeliveryValueBasedRateGroup;
+};
+
+/** The input fields for updating a rate group for a value-based shipping option. */
+export type DeliveryValueBasedRateGroupUpdateInput = {
+  /** Collection and origin location conditions for this rate group. */
+  conditions?: InputMaybe<DeliveryRateConditionsUpdateInput>;
+  /** The ID of the rate group to update. */
+  id: Scalars['ID']['input'];
+  /** Rates to create within this rate group. */
+  ratesToCreate?: InputMaybe<Array<DeliveryValueBasedRateCreateInput>>;
+  /** IDs of rates to delete from this rate group. */
+  ratesToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Rates to update within this rate group. */
+  ratesToUpdate?: InputMaybe<Array<DeliveryValueBasedRateUpdateInput>>;
+};
+
+/** The input fields for updating a value-based rate. */
+export type DeliveryValueBasedRateUpdateInput = {
+  /** The ID of the rate to update. */
+  id: Scalars['ID']['input'];
+  /** The maximum cart value (inclusive) for this rate. Set to null for no upper limit. */
+  maxValue?: InputMaybe<MoneyInput>;
+  /** The minimum cart value for this rate. */
+  minValue?: InputMaybe<MoneyInput>;
+  /** The price charged for this rate. */
+  price?: InputMaybe<MoneyInput>;
+  /** The maximum transit time estimate in seconds. */
+  transitTimeMaxSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** The minimum transit time estimate in seconds. */
+  transitTimeMinSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/**
+ * A shipping option with rates based on package weight.
+ *
+ * Rates contain tiers that define package-weight thresholds. Checkout selects the
+ * appropriate tier using the package weight of the shipping allocation, or the
+ * combined package weight when allocations are grouped for weight conditions.
+ */
+export type DeliveryWeightBasedOptionDefinition = DeliveryOptionDefinition & {
+  __typename?: 'DeliveryWeightBasedOptionDefinition';
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: Maybe<Scalars['String']['output']>;
+  /** The cart subtotal required for free shipping. Null if no threshold is set. */
+  freeDeliveryMinimumValue?: Maybe<MoneyV2>;
+  /** A globally unique ID for this shipping option. */
+  id: Scalars['ID']['output'];
+  /** Collections that any rate group in this shipping option applies to. */
+  includedCollections?: Maybe<CollectionConnection>;
+  /** Origin locations that any rate group in this shipping option applies to. */
+  includedLocations?: Maybe<LocationConnection>;
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive: Scalars['Boolean']['output'];
+  /** The name shown to buyers for this shipping option. */
+  name: Scalars['String']['output'];
+  /** The rate groups for this weight-based shipping option. */
+  rateGroups?: Maybe<DeliveryWeightBasedRateGroupConnection>;
+};
+
+
+/**
+ * A shipping option with rates based on package weight.
+ *
+ * Rates contain tiers that define package-weight thresholds. Checkout selects the
+ * appropriate tier using the package weight of the shipping allocation, or the
+ * combined package weight when allocations are grouped for weight conditions.
+ */
+export type DeliveryWeightBasedOptionDefinitionIncludedCollectionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with rates based on package weight.
+ *
+ * Rates contain tiers that define package-weight thresholds. Checkout selects the
+ * appropriate tier using the package weight of the shipping allocation, or the
+ * combined package weight when allocations are grouped for weight conditions.
+ */
+export type DeliveryWeightBasedOptionDefinitionIncludedLocationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A shipping option with rates based on package weight.
+ *
+ * Rates contain tiers that define package-weight thresholds. Checkout selects the
+ * appropriate tier using the package weight of the shipping allocation, or the
+ * combined package weight when allocations are grouped for weight conditions.
+ */
+export type DeliveryWeightBasedOptionDefinitionRateGroupsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for creating a weight-based shipping option. */
+export type DeliveryWeightBasedOptionDefinitionCreateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency: CurrencyCode;
+  /** Optional description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** Whether this shipping option is active and shown to buyers. Defaults to true. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The name shown to buyers for this shipping option. */
+  name: Scalars['String']['input'];
+  /** The weight-based rate groups for this shipping option. At this time, only a single rate group is supported for weight-based shipping options. */
+  rateGroups: Array<DeliveryWeightBasedRateGroupCreateInput>;
+};
+
+/** The input fields for updating a weight-based shipping option. */
+export type DeliveryWeightBasedOptionDefinitionUpdateInput = {
+  /** The currency used for all money values in this shipping option. */
+  currency?: InputMaybe<CurrencyCode>;
+  /** Optional description shown to buyers. */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The cart subtotal required for free shipping. Null clears the threshold. Currency must match the shipping option's currency. */
+  freeDeliveryMinimumValue?: InputMaybe<MoneyInput>;
+  /** The globally unique ID of the weight-based shipping option to update. */
+  id: Scalars['ID']['input'];
+  /** Whether this shipping option is active and shown to buyers. */
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The name shown to buyers for this shipping option. */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Rate groups to create for this shipping option. At this time, only a single rate group is supported for weight-based shipping options. */
+  rateGroupsToCreate?: InputMaybe<Array<DeliveryWeightBasedRateGroupCreateInput>>;
+  /** The IDs of rate groups to delete from this shipping option. */
+  rateGroupsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Rate groups to update for this shipping option. Only the existing single rate group is supported. */
+  rateGroupsToUpdate?: InputMaybe<Array<DeliveryWeightBasedRateGroupUpdateInput>>;
+};
+
+/**
+ * A weight-based shipping rate.
+ *
+ * Weight-based rates charge different prices depending on package weight, which can
+ * include packaging weight in addition to item weight, and may include optional
+ * transit time estimates.
+ */
+export type DeliveryWeightBasedRate = DeliveryRate & {
+  __typename?: 'DeliveryWeightBasedRate';
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /** The maximum package weight for this rate tier. */
+  maxWeight?: Maybe<Weight>;
+  /** The minimum package weight for this rate tier. */
+  minWeight: Weight;
+  /** The price charged for this rate. */
+  price: MoneyV2;
+  /** The maximum transit time estimate in seconds. */
+  transitTimeMaxSeconds?: Maybe<Scalars['Int']['output']>;
+  /** The minimum transit time estimate in seconds. */
+  transitTimeMinSeconds?: Maybe<Scalars['Int']['output']>;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryWeightBasedRates. */
+export type DeliveryWeightBasedRateConnection = {
+  __typename?: 'DeliveryWeightBasedRateConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryWeightBasedRateEdge>;
+  /** A list of nodes that are contained in DeliveryWeightBasedRateEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryWeightBasedRate>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a weight-based rate. */
+export type DeliveryWeightBasedRateCreateInput = {
+  /** The maximum package weight for this rate tier. If omitted, the tier has no upper weight limit. */
+  maxWeight?: InputMaybe<WeightInput>;
+  /** The minimum package weight for this rate tier. */
+  minWeight: WeightInput;
+  /** The price charged for this rate tier. */
+  price: MoneyInput;
+  /** The maximum estimated transit time in seconds. */
+  transitTimeMaxSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** The minimum estimated transit time in seconds. */
+  transitTimeMinSeconds?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** An auto-generated type which holds one DeliveryWeightBasedRate and a cursor during pagination. */
+export type DeliveryWeightBasedRateEdge = {
+  __typename?: 'DeliveryWeightBasedRateEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryWeightBasedRateEdge. */
+  node: DeliveryWeightBasedRate;
+};
+
+/**
+ * A rate group for a weight-based shipping option.
+ *
+ * Contains rates that define price tiers based on package weight.
+ */
+export type DeliveryWeightBasedRateGroup = DeliveryOptionDefinitionRateGroup & {
+  __typename?: 'DeliveryWeightBasedRateGroup';
+  /** Conditions that limit this rate group to specific collections or origin locations. */
+  conditions: DeliveryRateGroupConditions;
+  /** A globally unique ID. */
+  id: Scalars['ID']['output'];
+  /** The weight-based rates in this rate group. */
+  rates: DeliveryWeightBasedRateConnection;
+};
+
+
+/**
+ * A rate group for a weight-based shipping option.
+ *
+ * Contains rates that define price tiers based on package weight.
+ */
+export type DeliveryWeightBasedRateGroupRatesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** An auto-generated type for paginating through multiple DeliveryWeightBasedRateGroups. */
+export type DeliveryWeightBasedRateGroupConnection = {
+  __typename?: 'DeliveryWeightBasedRateGroupConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<DeliveryWeightBasedRateGroupEdge>;
+  /** A list of nodes that are contained in DeliveryWeightBasedRateGroupEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<DeliveryWeightBasedRateGroup>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** The input fields for creating a weight-based rate group. */
+export type DeliveryWeightBasedRateGroupCreateInput = {
+  /** Collection and origin location conditions for this rate group. */
+  conditions: DeliveryRateConditionsCreateInput;
+  /** The weight-based rates for this rate group. */
+  rates: Array<DeliveryWeightBasedRateCreateInput>;
+};
+
+/** An auto-generated type which holds one DeliveryWeightBasedRateGroup and a cursor during pagination. */
+export type DeliveryWeightBasedRateGroupEdge = {
+  __typename?: 'DeliveryWeightBasedRateGroupEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of DeliveryWeightBasedRateGroupEdge. */
+  node: DeliveryWeightBasedRateGroup;
+};
+
+/** The input fields for updating a weight-based rate group. */
+export type DeliveryWeightBasedRateGroupUpdateInput = {
+  /** Collection and origin location conditions for this rate group. */
+  conditions?: InputMaybe<DeliveryRateConditionsUpdateInput>;
+  /** The ID of the rate group to update. */
+  id: Scalars['ID']['input'];
+  /** Rates to create in this rate group. */
+  ratesToCreate?: InputMaybe<Array<DeliveryWeightBasedRateCreateInput>>;
+  /** IDs of rates to delete from this rate group. */
+  ratesToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Rates to update in this rate group. */
+  ratesToUpdate?: InputMaybe<Array<DeliveryWeightBasedRateUpdateInput>>;
+};
+
+/** The input fields for updating a weight-based rate. */
+export type DeliveryWeightBasedRateUpdateInput = {
+  /** The globally unique ID of the weight-based rate to update. */
+  id: Scalars['ID']['input'];
+  /** The maximum package weight for this rate tier. Null means no upper weight limit. */
+  maxWeight?: InputMaybe<WeightInput>;
+  /** The minimum package weight for this rate tier. */
+  minWeight?: InputMaybe<WeightInput>;
+  /** The price charged for this rate tier. */
+  price?: InputMaybe<MoneyInput>;
+  /** The maximum estimated transit time in seconds. */
+  transitTimeMaxSeconds?: InputMaybe<Scalars['Int']['input']>;
+  /** The minimum estimated transit time in seconds. */
+  transitTimeMinSeconds?: InputMaybe<Scalars['Int']['input']>;
 };
 
 /** The input fields for a weight-based condition of a delivery method definition. */
@@ -20272,7 +23368,7 @@ export type DiscountCombinesWithInput = {
 };
 
 /** The type used to define which buyers can use the discount. */
-export type DiscountContext = DiscountBuyerSelectionAll | DiscountCustomerSegments | DiscountCustomers;
+export type DiscountContext = DiscountBuyerSelectionAll | DiscountCustomerSegments | DiscountCustomers | DiscountMarkets;
 
 /** The input fields for the buyers who can use this discount. */
 export type DiscountContextInput = {
@@ -20282,6 +23378,8 @@ export type DiscountContextInput = {
   customerSegments?: InputMaybe<DiscountCustomerSegmentsInput>;
   /** The list of customer IDs to add or remove from the list of customers. */
   customers?: InputMaybe<DiscountCustomersInput>;
+  /** The list of market IDs to add or remove from the list of markets. */
+  markets?: InputMaybe<DiscountMarketsInput>;
 };
 
 /**
@@ -20449,7 +23547,7 @@ export type DiscountCustomerSegmentsInput = {
 };
 
 /** The type used for targeting a set of customers who are eligible for the discount. For example, the discount might be available to all customers or it might only be available to a specific set of customers. You can define the set of customers by targeting a list of customer segments, or by targeting a list of specific customers. */
-export type DiscountCustomerSelection = DiscountCustomerAll | DiscountCustomerSegments | DiscountCustomers;
+export type DiscountCustomerSelection = DiscountCustomerAll | DiscountCustomerSegments | DiscountCustomerSelectionUnknown | DiscountCustomers;
 
 /** The input fields for the customers who can use this discount. */
 export type DiscountCustomerSelectionInput = {
@@ -20459,6 +23557,13 @@ export type DiscountCustomerSelectionInput = {
   customerSegments?: InputMaybe<DiscountCustomerSegmentsInput>;
   /** The list of customer IDs to add or remove from the list of customers. */
   customers?: InputMaybe<DiscountCustomersInput>;
+};
+
+/** An unrecognized customer selection type. Use the `context` field on the parent discount type instead. */
+export type DiscountCustomerSelectionUnknown = {
+  __typename?: 'DiscountCustomerSelectionUnknown';
+  /** The underlying customer selection type. */
+  customerSelectionType: Scalars['String']['output'];
 };
 
 /**
@@ -20511,6 +23616,8 @@ export enum DiscountErrorCode {
   Blank = 'BLANK',
   /** The attribute selection contains conflicting settings. */
   Conflict = 'CONFLICT',
+  /** Discounts and condition types are not compatible with each other. */
+  DiscountNotCompatibleWithConditionTypes = 'DISCOUNT_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** The input value is already present. */
   Duplicate = 'DUPLICATE',
   /** The end date should be after the start date. */
@@ -20597,6 +23704,33 @@ export type DiscountItemsInput = {
    * that the discount applies to.
    */
   products?: InputMaybe<DiscountProductsInput>;
+};
+
+/** Markets where the discount is available. */
+export type DiscountMarkets = {
+  __typename?: 'DiscountMarkets';
+  /** The list of markets where the discount is available. */
+  markets: MarketConnection;
+  /** The number of markets where the discount is available. */
+  marketsCount: Scalars['Int']['output'];
+};
+
+
+/** Markets where the discount is available. */
+export type DiscountMarketsMarketsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for the markets where the discount is available. */
+export type DiscountMarketsInput = {
+  /** The list of market IDs to add. */
+  add?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** The list of market IDs to remove. */
+  remove?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
 
 /**
@@ -21250,6 +24384,18 @@ export type DraftOrder = CommentEventSubject & HasEvents & HasLocalizationExtens
   allVariantPricesOverridden: Scalars['Boolean']['output'];
   /** Whether discount codes are allowed during checkout of this draft order. */
   allowDiscountCodesInCheckout: Scalars['Boolean']['output'];
+  /**
+   * The amount due later.
+   * When there are payment terms, this is the total price minus the deposit amount (if any).
+   * When there are no payment terms, this is 0.
+   */
+  amountDueLaterSet: MoneyBag;
+  /**
+   * The amount due now.
+   * When there are payment terms this is the value of the deposit (0 by default).
+   * When there are no payment terms, this is the total price.
+   */
+  amountDueNowSet: MoneyBag;
   /** Whether any variant prices have been overridden. */
   anyVariantPricesOverridden: Scalars['Boolean']['output'];
   /** The custom order-level discount applied. */
@@ -21273,6 +24419,8 @@ export type DraftOrder = CommentEventSubject & HasEvents & HasLocalizationExtens
   customer?: Maybe<Customer>;
   /** A default [cursor](https://shopify.dev/api/usage/pagination-graphql) that returns the single next record, sorted ascending by ID. */
   defaultCursor: Scalars['String']['output'];
+  /** The portion required to be paid at checkout. */
+  deposit?: Maybe<DepositConfiguration>;
   /** All discount codes applied. */
   discountCodes: Array<Scalars['String']['output']>;
   /** The email address of the customer, which is used to send notifications. */
@@ -21832,6 +24980,8 @@ export type DraftOrderInput = {
   billingAddress?: InputMaybe<MailingAddressInput>;
   /** The extra information added to the draft order on behalf of the customer. */
   customAttributes?: InputMaybe<Array<AttributeInput>>;
+  /** The input fields configuring the deposit requirement. */
+  deposit?: InputMaybe<DepositInput>;
   /**
    * The list of discount codes that will be attempted to be applied to the draft order.
    * If the draft isn't eligible for any given discount code it will be skipped during calculation.
@@ -22339,6 +25489,8 @@ export type EmailInput = {
 /** The shop's entitlements. */
 export type EntitlementsType = {
   __typename?: 'EntitlementsType';
+  /** The shop's B2B entitlements. */
+  b2b: B2BType;
   /** Represents the markets for the shop. */
   markets: MarketsType;
 };
@@ -23282,6 +26434,8 @@ export type FlowGenerateSignaturePayload = {
   payload?: Maybe<Scalars['String']['output']>;
   /** The generated signature. */
   signature?: Maybe<Scalars['String']['output']>;
+  /** The target URL corresponding to the requested payload schema: action runtime URL, validation URL, or custom configuration page preview URL. */
+  targetUrl?: Maybe<Scalars['URL']['output']>;
   /** The list of errors that occurred from executing the mutation. */
   userErrors: Array<UserError>;
 };
@@ -23334,6 +26488,8 @@ export type Fulfillment = LegacyInteroperability & Node & {
   requiresShipping: Scalars['Boolean']['output'];
   /** Fulfillment service associated with the fulfillment. */
   service?: Maybe<FulfillmentService>;
+  /** The optional shipping label for this fulfillment. */
+  shippingLabel?: Maybe<ShippingLabel>;
   /** The status of the fulfillment. */
   status: FulfillmentStatus;
   /** Sum of all line item quantities for the fulfillment. */
@@ -25311,6 +28467,8 @@ export type FulfillmentOrderLineItem = Node & {
   remainingQuantity: Scalars['Int']['output'];
   /** Whether physical shipping is required for the variant. */
   requiresShipping: Scalars['Boolean']['output'];
+  /** The shipping line associated with this line item. */
+  shippingLine?: Maybe<ShippingLine>;
   /** The variant SKU number. */
   sku?: Maybe<Scalars['String']['output']>;
   /** The total number of units to be fulfilled. */
@@ -26618,6 +29776,8 @@ export type GiftCard = Node & {
   balance: MoneyV2;
   /** The date and time at which the gift card was created. */
   createdAt: Scalars['DateTime']['output'];
+  /** The strategy used to convert the gift card's balance when it's redeemed in a currency other than the one it was issued in. */
+  crossCurrencyRedemptionStrategy: GiftCardCrossCurrencyRedemptionStrategy;
   /** The customer who will receive the gift card. */
   customer?: Maybe<Customer>;
   /** The date and time at which the gift card was deactivated. */
@@ -26630,8 +29790,12 @@ export type GiftCard = Node & {
   id: Scalars['ID']['output'];
   /** The initial value of the gift card. */
   initialValue: MoneyV2;
+  /** Whether the gift card is redeemable in any active market currency. */
+  isRedeemable: Scalars['Boolean']['output'];
   /** The final four characters of the gift card code. */
   lastCharacters: Scalars['String']['output'];
+  /** The line item from an order that initiated the creation of this gift card. This value is `null` if the gift card was issued manually. */
+  lineItem?: Maybe<LineItem>;
   /** The gift card code. Everything but the final four characters is masked. */
   maskedCode: Scalars['String']['output'];
   /** The note associated with the gift card, which isn't visible to the customer. */
@@ -26661,6 +29825,51 @@ export type GiftCardTransactionsArgs = {
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** A cash out transaction where the gift card balance was redeemed for cash. */
+export type GiftCardCashOutTransaction = GiftCardTransaction & HasMetafields & Node & {
+  __typename?: 'GiftCardCashOutTransaction';
+  /** The amount of the transaction. */
+  amount: MoneyV2;
+  /** The gift card that the transaction belongs to. */
+  giftCard: GiftCard;
+  /** A globally-unique ID. */
+  id: Scalars['ID']['output'];
+  /**
+   * A [custom field](https://shopify.dev/docs/apps/build/custom-data),
+   * including its `namespace` and `key`, that's associated with a Shopify resource
+   * for the purposes of adding and storing additional information.
+   */
+  metafield?: Maybe<Metafield>;
+  /**
+   * A list of [custom fields](https://shopify.dev/docs/apps/build/custom-data)
+   * that a merchant associates with a Shopify resource.
+   */
+  metafields: MetafieldConnection;
+  /** A note about the transaction. */
+  note?: Maybe<Scalars['String']['output']>;
+  /** The date and time when the transaction was processed. */
+  processedAt: Scalars['DateTime']['output'];
+};
+
+
+/** A cash out transaction where the gift card balance was redeemed for cash. */
+export type GiftCardCashOutTransactionMetafieldArgs = {
+  key: Scalars['String']['input'];
+  namespace?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** A cash out transaction where the gift card balance was redeemed for cash. */
+export type GiftCardCashOutTransactionMetafieldsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  keys?: InputMaybe<Array<Scalars['String']['input']>>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  namespace?: InputMaybe<Scalars['String']['input']>;
   reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -26703,12 +29912,14 @@ export type GiftCardCreateInput = {
    * It isn't case sensitive. If not provided, then a random code will be generated.
    */
   code?: InputMaybe<Scalars['String']['input']>;
+  /** The strategy used to convert the gift card's balance when it's redeemed in a currency other than the one it was issued in. When not provided, defaults to `MARKET_FX` for gift cards issued in the shop's currency, and `NONE` for gift cards issued in a different currency. */
+  crossCurrencyRedemptionStrategy?: InputMaybe<GiftCardCrossCurrencyRedemptionStrategy>;
   /** The ID of the customer who will receive the gift card. Requires `write_customers` access_scope. */
   customerId?: InputMaybe<Scalars['ID']['input']>;
   /** The date at which the gift card will expire. If not provided, then the gift card will never expire. */
   expiresOn?: InputMaybe<Scalars['Date']['input']>;
-  /** The initial value of the gift card. */
-  initialValue: Scalars['Decimal']['input'];
+  /** The initial amount of the gift card. */
+  initialAmount?: InputMaybe<MoneyInput>;
   /** The note associated with the gift card, which isn't visible to the customer. */
   note?: InputMaybe<Scalars['String']['input']>;
   /** The recipient attributes of the gift card. */
@@ -26795,6 +30006,16 @@ export type GiftCardCreditTransactionMetafieldsArgs = {
   namespace?: InputMaybe<Scalars['String']['input']>;
   reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
+
+/** The strategy used to convert the gift card's balance when it is redeemed in a currency other than the one it was issued in. */
+export enum GiftCardCrossCurrencyRedemptionStrategy {
+  /** The gift card is redeemed using the automatic or manual exchange rate configured in the market's currency setting when converting from shop currency. Only applicable for gift cards issued in the shop currency. */
+  MarketFx = 'MARKET_FX',
+  /** The gift card can only be redeemed in the currency it was issued in. It cannot be used for purchases in other currencies. */
+  None = 'NONE',
+  /** The gift card is redeemed using standard spot exchange rates between the redemption currency and the gift card currency. */
+  SpotFx = 'SPOT_FX'
+}
 
 /** Return type for `giftCardDeactivate` mutation. */
 export type GiftCardDeactivatePayload = {
@@ -26926,6 +30147,270 @@ export type GiftCardExpirationConfiguration = {
   expirationUnit: GiftCardConfigurationExpirationUnit;
   /** The value for the default gift card expiration. */
   expirationValue: Scalars['Int']['output'];
+};
+
+/**
+ * The input fields for creating or updating a gift card product with the
+ * [`giftCardProductSet`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet)
+ * mutation.
+ *
+ * For list fields like
+ * [`variants`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet#arguments-input.fields.variants),
+ * the mutation creates new entries, updates existing ones, and deletes any entries not included
+ * in the input. All other fields update only when explicitly provided, leaving omitted fields
+ * unchanged.
+ */
+export type GiftCardProductSetInput = {
+  /** The IDs of collections that this product will be a member of. */
+  collections?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /**
+   * Whether gift cards fulfilled from this product are redeemable in any payment currency supported by the store.
+   *
+   * > Note
+   * > This value can't be changed after the product is created.
+   */
+  crossCurrencyRedeemable?: InputMaybe<Scalars['Boolean']['input']>;
+  /**
+   * The description of the product, with HTML tags.
+   * For example, the description might include bold `<strong></strong>` and italic `<i></i>` text.
+   */
+  descriptionHtml?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * The files to associate with the product.
+   *
+   * Complexity cost: 1.9 per file.
+   */
+  files?: InputMaybe<Array<FileSetInput>>;
+  /** The [theme template](https://shopify.dev/docs/storefronts/themes/architecture/templates) that's used when customers view a gift card in a store. */
+  giftCardTemplateSuffix?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * A unique, human-readable string that's used to identify the product in URLs. A handle can contain letters, hyphens (`-`), and numbers, but no spaces.
+   * If no handle is explicitly provided, then the title is used to construct the product's handle.
+   * For example, if a product is titled "Black Sunglasses" and no handle is provided, then the handle `black-sunglasses` is generated (unless that handle
+   * is already taken, in which case a suffix is added to make the handle unique).
+   */
+  handle?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * The issuance currency for gift cards fulfilled from this product.
+   *
+   * > Note
+   * > This value can't be changed after the product is created.
+   */
+  issuanceCurrency?: InputMaybe<CurrencyCode>;
+  /**
+   * The metafields to associate with this product.
+   *
+   * Complexity cost: 0.4 per metafield.
+   */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
+  /** List of custom product options and option values (maximum of 3 per product). */
+  productOptions?: InputMaybe<Array<OptionSetInput>>;
+  /**
+   * The [product type](https://help.shopify.com/manual/products/details/product-type)
+   * that merchants define.
+   */
+  productType?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Whether a redirect is required after a new handle has been provided.
+   * If `true`, then the old handle is redirected to the new one automatically.
+   */
+  redirectNewHandle?: InputMaybe<Scalars['Boolean']['input']>;
+  /**
+   * The [SEO title and description](https://help.shopify.com/manual/promoting-marketing/seo/adding-keywords)
+   * that are associated with a product.
+   */
+  seo?: InputMaybe<SeoInput>;
+  /** The status of the product. */
+  status?: InputMaybe<ProductStatus>;
+  /**
+   * A list of searchable keywords that are
+   * associated with the product. For example, a merchant might apply the `sports`
+   * and `summer` tags to products that are associated with sportwear for summer.
+   *
+   * Updating `tags` overwrites any existing tags that were previously added to the product.
+   * To add new tags without overwriting existing tags, use the
+   * [`tagsAdd`](https://shopify.dev/api/admin-graphql/latest/mutations/tagsadd)
+   * mutation.
+   */
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** The [theme template](https://shopify.dev/docs/storefronts/themes/architecture/templates) that's used when customers view a product in a store. */
+  templateSuffix?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * The name for the product that displays to customers. If no handle is explicitly provided, then the title is used to construct the product's handle.
+   * For example, if a product is titled "Black Sunglasses" and no handle is provided, then the handle `black-sunglasses` is generated.
+   */
+  title?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * A list of variants associated with the gift card product.
+   *
+   * Complexity cost: 0.2 per variant.
+   */
+  variants?: InputMaybe<Array<GiftCardProductVariantSetInput>>;
+  /** The name of the product's vendor. */
+  vendor?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Return type for `giftCardProductSet` mutation. */
+export type GiftCardProductSetPayload = {
+  __typename?: 'GiftCardProductSetPayload';
+  /** The gift card product object. */
+  product?: Maybe<Product>;
+  /** The product set operation, returned when run in asynchronous mode. */
+  productSetOperation?: Maybe<ProductSetOperation>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<GiftCardProductSetUserError>;
+};
+
+/** Defines errors for GiftCardProductSet mutation. */
+export type GiftCardProductSetUserError = DisplayableError & {
+  __typename?: 'GiftCardProductSetUserError';
+  /** The error code. */
+  code?: Maybe<GiftCardProductSetUserErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `GiftCardProductSetUserError`. */
+export enum GiftCardProductSetUserErrorCode {
+  /** An option cannot have both metafield linked and nonlinked option values. */
+  CannotCombineLinkedAndNonlinkedOptionValues = 'CANNOT_COMBINE_LINKED_AND_NONLINKED_OPTION_VALUES',
+  /** The metafield violates a capability restriction. */
+  CapabilityViolation = 'CAPABILITY_VIOLATION',
+  /** Duplicated metafield value for linked option. */
+  DuplicatedMetafieldValue = 'DUPLICATED_METAFIELD_VALUE',
+  /** Duplicated option name. */
+  DuplicatedOptionName = 'DUPLICATED_OPTION_NAME',
+  /** Duplicated option value. */
+  DuplicatedOptionValue = 'DUPLICATED_OPTION_VALUE',
+  /** Duplicated value. */
+  DuplicatedValue = 'DUPLICATED_VALUE',
+  /** Cannot link multiple options to the same metafield. */
+  DuplicateLinkedOption = 'DUPLICATE_LINKED_OPTION',
+  /** Something went wrong, please try again. */
+  GenericError = 'GENERIC_ERROR',
+  /** Gift card products can only be created after they have been activated. */
+  GiftCardsNotActivated = 'GIFT_CARDS_NOT_ACTIVATED',
+  /** The product gift_card attribute cannot be changed after creation. */
+  GiftCardAttributeCannotBeChanged = 'GIFT_CARD_ATTRIBUTE_CANNOT_BE_CHANGED',
+  /** Handle already in use. Please provide a new handle. */
+  HandleNotUnique = 'HANDLE_NOT_UNIQUE',
+  /** The id field is not allowed if identifier is provided. */
+  IdNotAllowed = 'ID_NOT_ALLOWED',
+  /** The identifier value does not match the value of the corresponding field in the input. */
+  InputMismatch = 'INPUT_MISMATCH',
+  /** Input is not valid. */
+  InvalidInput = 'INVALID_INPUT',
+  /** Metafield is not valid. */
+  InvalidMetafield = 'INVALID_METAFIELD',
+  /** Invalid metafield value for linked option. */
+  InvalidMetafieldValueForLinkedOption = 'INVALID_METAFIELD_VALUE_FOR_LINKED_OPTION',
+  /** Product is not valid. */
+  InvalidProduct = 'INVALID_PRODUCT',
+  /** Product variant is not valid. */
+  InvalidVariant = 'INVALID_VARIANT',
+  /** Error processing request in the background job. */
+  JobError = 'JOB_ERROR',
+  /** No valid metafield definition found for linked option. */
+  LinkedMetafieldDefinitionNotFound = 'LINKED_METAFIELD_DEFINITION_NOT_FOUND',
+  /** Linked options are currently not supported for this shop. */
+  LinkedOptionsNotSupportedForShop = 'LINKED_OPTIONS_NOT_SUPPORTED_FOR_SHOP',
+  /** The input argument `metafields` (if present) must contain the `customId` value. */
+  MetafieldMismatch = 'METAFIELD_MISMATCH',
+  /** The input field corresponding to the identifier is required. */
+  MissingFieldRequired = 'MISSING_FIELD_REQUIRED',
+  /** Resource matching the identifier was not found. */
+  NotFound = 'NOT_FOUND',
+  /** Options over limit. */
+  OptionsOverLimit = 'OPTIONS_OVER_LIMIT',
+  /** Option does not exist. */
+  OptionDoesNotExist = 'OPTION_DOES_NOT_EXIST',
+  /** Each option must have at least one option value specified. */
+  OptionValuesMissing = 'OPTION_VALUES_MISSING',
+  /** Option values over limit. */
+  OptionValuesOverLimit = 'OPTION_VALUES_OVER_LIMIT',
+  /** Option value does not exist. */
+  OptionValueDoesNotExist = 'OPTION_VALUE_DOES_NOT_EXIST',
+  /** Product does not exist. */
+  ProductDoesNotExist = 'PRODUCT_DOES_NOT_EXIST',
+  /** The specified product is not a gift card. The giftCardProductSet mutation can only be used with gift card products. */
+  ProductMustBeGiftCard = 'PRODUCT_MUST_BE_GIFT_CARD',
+  /** Must specify product options when updating variants. */
+  ProductOptionsInputMissing = 'PRODUCT_OPTIONS_INPUT_MISSING',
+  /** Product is suspended. */
+  ProductSuspended = 'PRODUCT_SUSPENDED',
+  /** Product variant does not exist. */
+  ProductVariantDoesNotExist = 'PRODUCT_VARIANT_DOES_NOT_EXIST',
+  /** Must specify variants when updating options. */
+  VariantsInputMissing = 'VARIANTS_INPUT_MISSING',
+  /** Number of product variants exceeds shop limit. */
+  VariantsOverLimit = 'VARIANTS_OVER_LIMIT'
+}
+
+/**
+ * The gift card configuration settings for a
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product),
+ * including the
+ * [`issuanceCurrency`](https://shopify.dev/docs/api/admin-graphql/latest/objects/GiftCardProductSettings#field-GiftCardProductSettings.fields.issuanceCurrency)
+ * and whether the gift card can be redeemed across currencies via
+ * [`crossCurrencyRedeemable`](https://shopify.dev/docs/api/admin-graphql/latest/objects/GiftCardProductSettings#field-GiftCardProductSettings.fields.crossCurrencyRedeemable).
+ * Configure these settings when creating a gift card product with the
+ * [`giftCardProductSet`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet)
+ * mutation.
+ */
+export type GiftCardProductSettings = {
+  __typename?: 'GiftCardProductSettings';
+  /** Whether the gift card can be redeemed in currencies other than the issuance currency. */
+  crossCurrencyRedeemable: Scalars['Boolean']['output'];
+  /**
+   * The currency in which the gift card fulfilled by this product is issued.
+   * When this field isn't set the gift card will be issued in the shop's currency, the return value of this field will be `null`.
+   * When this field is set the gift card product can only be purchased in the issuance currency. A checkout violation will prevent purchases if the checkout currency doesn't match the issuance currency.
+   * Extra care should be taken to only publish a gift card product with an issuance currency in markets where that currency can be guaranteed.
+   */
+  issuanceCurrency?: Maybe<CurrencyCode>;
+};
+
+/**
+ * The input fields for specifying a gift card product variant to create or update with the
+ * [`giftCardProductSet`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet)
+ * mutation.
+ *
+ * Include an
+ * [`id`](https://shopify.dev/docs/api/admin-graphql/latest/input-objects/GiftCardProductSetVariantInput#field-GiftCardProductSetVariantInput.fields.id)
+ * to update an existing variant, or omit it to create a new one. Gift card variant defaults are
+ * applied automatically, meaning variants are set to non-taxable, don't require shipping, and their inventory is untracked.
+ */
+export type GiftCardProductVariantSetInput = {
+  /** The value of the barcode associated with the product. */
+  barcode?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * The file to associate with the variant.
+   *
+   * Complexity cost: 0.6 per variant file.
+   *
+   * Any file specified here must also be specified in the `files` input for the product.
+   */
+  file?: InputMaybe<FileSetInput>;
+  /** Specifies the product variant to update or create a new variant if absent. */
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /**
+   * Additional customizable information about the product variant.
+   *
+   * Complexity cost: 0.4 per variant metafield.
+   */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
+  /** The custom properties that a shop owner uses to define product variants. */
+  optionValues: Array<VariantOptionValueInput>;
+  /** The order of the product variant in the list of product variants. The first position in the list is 1. */
+  position?: InputMaybe<Scalars['Int']['input']>;
+  /** The price of the variant. */
+  price?: InputMaybe<Scalars['Money']['input']>;
+  /** Indicates whether the product variant is created as published or unpublished. This option is only available for new product variants. */
+  published?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The SKU for the variant. Case-sensitive string. */
+  sku?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Represents a recipient who will receive the issued gift card. */
@@ -27157,6 +30642,8 @@ export enum GiftCardTransactionUserErrorCode {
 
 /** The input fields to update a gift card. */
 export type GiftCardUpdateInput = {
+  /** The strategy used to convert the gift card's balance when it's redeemed in a currency other than the one it was issued in. */
+  crossCurrencyRedemptionStrategy?: InputMaybe<GiftCardCrossCurrencyRedemptionStrategy>;
   /** The ID of the customer who will receive the gift card. The ID can't be changed if the gift card already has an assigned customer ID. */
   customerId?: InputMaybe<Scalars['ID']['input']>;
   /** The date at which the gift card will expire. If set to `null`, then the gift card will never expire. */
@@ -27357,6 +30844,21 @@ export type HasStoreCreditAccountsStoreCreditAccountsArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   last?: InputMaybe<Scalars['Int']['input']>;
   query?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Represents a customer's identity provider subject identifier. */
+export type IdentityProviderSubject = Node & {
+  __typename?: 'IdentityProviderSubject';
+  /** The date and time when the provider subject was created. */
+  createdAt: Scalars['DateTime']['output'];
+  /** A globally-unique ID for the provider subject. */
+  id: Scalars['ID']['output'];
+  /** The merchant-configured name of the third-party identity provider. */
+  providerName?: Maybe<Scalars['String']['output']>;
+  /** The unique subject identifier assigned to the customer by the authentication provider. */
+  subject: Scalars['String']['output'];
+  /** The date and time when the provider subject was last updated. */
+  updatedAt: Scalars['DateTime']['output'];
 };
 
 /** Represents an image resource. */
@@ -28394,48 +31896,6 @@ export type InventoryScheduledChangeEdge = {
   node: InventoryScheduledChange;
 };
 
-/** The input fields for a scheduled change of an inventory item. */
-export type InventoryScheduledChangeInput = {
-  /** The date and time that the scheduled change is expected to happen. */
-  expectedAt: Scalars['DateTime']['input'];
-  /**
-   * The quantity
-   * [name](https://shopify.dev/docs/apps/fulfillment/inventory-management-apps/quantities-states#move-inventory-quantities-between-states)
-   * to transition from.
-   */
-  fromName: Scalars['String']['input'];
-  /**
-   * The quantity
-   * [name](https://shopify.dev/docs/apps/fulfillment/inventory-management-apps/quantities-states#move-inventory-quantities-between-states)
-   * to transition to.
-   */
-  toName: Scalars['String']['input'];
-};
-
-/** The input fields for the inventory item associated with the scheduled changes that need to be applied. */
-export type InventoryScheduledChangeItemInput = {
-  /** The ID of the inventory item. */
-  inventoryItemId: Scalars['ID']['input'];
-  /**
-   * A non-Shopify URI that identifies what specific inventory transaction or ledger entry was changed. Represents the exact inventory movement being referenced, distinct from the business reason for the change.
-   *
-   * Preferred format - Global ID (GID): gid://[your-app-name]/[transaction-type]/[id]
-   *
-   * Examples:
-   * - gid://warehouse-app/InventoryTransaction/TXN-2024-001 (specific transaction)
-   * - gid://3pl-system/StockMovement/SM-2024-0125 (stock movement record)
-   * - gid://pos-app/InventoryUpdate/UPD-98765 (POS inventory update)
-   * - gid://erp-connector/LedgerEntry/LE-2024-11-21-001 (ledger entry)
-   *
-   * Requirements: Valid non-Shopify URI with scheme and content. Cannot use gid://shopify/* format.
-   */
-  ledgerDocumentUri: Scalars['URL']['input'];
-  /** The ID of the location. */
-  locationId: Scalars['ID']['input'];
-  /** An array of all the scheduled changes for the item. */
-  scheduledChanges: Array<InventoryScheduledChangeInput>;
-};
-
 /** The input fields required to set inventory on hand quantities. */
 export type InventorySetOnHandQuantitiesInput = {
   /**
@@ -28617,87 +32077,6 @@ export type InventorySetQuantityInput = {
   /** The quantity to which the inventory quantity will be set. */
   quantity: Scalars['Int']['input'];
 };
-
-/** The input fields for setting up scheduled changes of inventory items. */
-export type InventorySetScheduledChangesInput = {
-  /** The list of all the items on which the scheduled changes need to be applied. */
-  items: Array<InventoryScheduledChangeItemInput>;
-  /** The reason for setting up the scheduled changes. */
-  reason: Scalars['String']['input'];
-  /**
-   * A URI that represents why the inventory change happened, identifying the source system and document that caused this adjustment. Enables complete audit trails and brand visibility in Shopify admin inventory history.
-   *
-   * Preferred format - Global ID (GID): gid://[your-app-name]/[entity-type]/[id]
-   *
-   * Examples:
-   * - gid://warehouse-app/PurchaseOrder/PO-2024-001 (stock received)
-   * - gid://3pl-system/CycleCount/CC-2024-0125 (cycle count adjustment)
-   * - gid://pos-app/Transaction/TXN-98765 (in-store sale)
-   * - gid://erp-connector/SyncJob/SYNC-2024-11-21-001 (ERP sync)
-   * - gid://shopify/Order/1234567890 (Shopify order reference)
-   *
-   * Benefits: Your app name appears directly in merchant inventory history, reducing support tickets and providing clear audit trails for compliance.
-   *
-   * Alternative formats (also supported): https://myapp.com/documents/12345, custom-scheme://identifier
-   *
-   * Requirements: Valid URI with scheme and content. For GID format, all components (app, entity, id) must be present.
-   */
-  referenceDocumentUri: Scalars['URL']['input'];
-};
-
-/** Return type for `inventorySetScheduledChanges` mutation. */
-export type InventorySetScheduledChangesPayload = {
-  __typename?: 'InventorySetScheduledChangesPayload';
-  /** The scheduled changes that were created. */
-  scheduledChanges?: Maybe<Array<InventoryScheduledChange>>;
-  /** The list of errors that occurred from executing the mutation. */
-  userErrors: Array<InventorySetScheduledChangesUserError>;
-};
-
-/** An error that occurs during the execution of `InventorySetScheduledChanges`. */
-export type InventorySetScheduledChangesUserError = DisplayableError & {
-  __typename?: 'InventorySetScheduledChangesUserError';
-  /** The error code. */
-  code?: Maybe<InventorySetScheduledChangesUserErrorCode>;
-  /** The path to the input field that caused the error. */
-  field?: Maybe<Array<Scalars['String']['output']>>;
-  /** The error message. */
-  message: Scalars['String']['output'];
-};
-
-/** Possible error codes that can be returned by `InventorySetScheduledChangesUserError`. */
-export enum InventorySetScheduledChangesUserErrorCode {
-  /** The item can only have one scheduled change for quantity name as the fromName. */
-  DuplicateFromName = 'DUPLICATE_FROM_NAME',
-  /** The item can only have one scheduled change for quantity name as the toName. */
-  DuplicateToName = 'DUPLICATE_TO_NAME',
-  /** There was an error updating the scheduled changes. */
-  ErrorUpdatingScheduled = 'ERROR_UPDATING_SCHEDULED',
-  /** This request is currently in progress, please try again. */
-  IdempotencyConcurrentRequest = 'IDEMPOTENCY_CONCURRENT_REQUEST',
-  /** The same idempotency key cannot be used with different operation parameters. */
-  IdempotencyKeyParameterMismatch = 'IDEMPOTENCY_KEY_PARAMETER_MISMATCH',
-  /** The specified field is invalid. */
-  Inclusion = 'INCLUSION',
-  /** The specified fromName is invalid. */
-  InvalidFromName = 'INVALID_FROM_NAME',
-  /** The specified reason is invalid. */
-  InvalidReason = 'INVALID_REASON',
-  /** The specified toName is invalid. */
-  InvalidToName = 'INVALID_TO_NAME',
-  /** The inventory item was not found. */
-  InventoryItemNotFound = 'INVENTORY_ITEM_NOT_FOUND',
-  /** The inventory item was not found at the location specified. */
-  InventoryStateNotFound = 'INVENTORY_STATE_NOT_FOUND',
-  /** At least 1 item must be provided. */
-  ItemsEmpty = 'ITEMS_EMPTY',
-  /** The ledger document URI is invalid. */
-  LedgerDocumentInvalid = 'LEDGER_DOCUMENT_INVALID',
-  /** The location couldn't be found. */
-  LocationNotFound = 'LOCATION_NOT_FOUND',
-  /** The from_name and to_name can't be the same. */
-  SameFromToNames = 'SAME_FROM_TO_NAMES'
-}
 
 /** Represents an inventory shipment. */
 export type InventoryShipment = Node & {
@@ -29538,6 +32917,8 @@ export type InventoryTransferCreateAsReadyToShipInput = {
   destinationLocationId?: InputMaybe<Scalars['ID']['input']>;
   /** The list of line items for the inventory transfer. */
   lineItems?: Array<InventoryTransferLineItemInput>;
+  /** The metafields to attach to the inventory transfer. */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
   /** A note to add to the Inventory Transfer. */
   note?: InputMaybe<Scalars['String']['input']>;
   /** The origin location for the inventory transfer. */
@@ -29578,6 +32959,8 @@ export enum InventoryTransferCreateAsReadyToShipUserErrorCode {
   IdempotencyConcurrentRequest = 'IDEMPOTENCY_CONCURRENT_REQUEST',
   /** The same idempotency key cannot be used with different operation parameters. */
   IdempotencyKeyParameterMismatch = 'IDEMPOTENCY_KEY_PARAMETER_MISMATCH',
+  /** One or more metafields are not valid. */
+  InvalidMetafields = 'INVALID_METAFIELDS',
   /** The quantity is invalid. */
   InvalidQuantity = 'INVALID_QUANTITY',
   /** One or more tags are not valid. */
@@ -29614,6 +32997,8 @@ export type InventoryTransferCreateInput = {
   destinationLocationId?: InputMaybe<Scalars['ID']['input']>;
   /** The list of line items for the inventory transfer. */
   lineItems?: Array<InventoryTransferLineItemInput>;
+  /** The metafields to attach to the inventory transfer. */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
   /** A note to add to the Inventory Transfer. */
   note?: InputMaybe<Scalars['String']['input']>;
   /** The origin location for the inventory transfer. */
@@ -29654,6 +33039,8 @@ export enum InventoryTransferCreateUserErrorCode {
   IdempotencyConcurrentRequest = 'IDEMPOTENCY_CONCURRENT_REQUEST',
   /** The same idempotency key cannot be used with different operation parameters. */
   IdempotencyKeyParameterMismatch = 'IDEMPOTENCY_KEY_PARAMETER_MISMATCH',
+  /** One or more metafields are not valid. */
+  InvalidMetafields = 'INVALID_METAFIELDS',
   /** The quantity is invalid. */
   InvalidQuantity = 'INVALID_QUANTITY',
   /** One or more tags are not valid. */
@@ -29698,6 +33085,8 @@ export type InventoryTransferDeleteUserError = DisplayableError & {
 
 /** Possible error codes that can be returned by `InventoryTransferDeleteUserError`. */
 export enum InventoryTransferDeleteUserErrorCode {
+  /** A resource was not in the correct state for the operation to succeed. */
+  InvalidState = 'INVALID_STATE',
   /** Current transfer status does not support this operation. */
   InvalidTransferStatus = 'INVALID_TRANSFER_STATUS',
   /** The transfer was not found. */
@@ -29752,6 +33141,8 @@ export type InventoryTransferEditInput = {
    * changed for draft transfers.
    */
   destinationId?: InputMaybe<Scalars['ID']['input']>;
+  /** The metafields to attach to the inventory transfer. */
+  metafields?: InputMaybe<Array<MetafieldInput>>;
   /** A note to add to the Inventory Transfer. */
   note?: InputMaybe<Scalars['String']['input']>;
   /**
@@ -29789,6 +33180,8 @@ export type InventoryTransferEditUserError = DisplayableError & {
 export enum InventoryTransferEditUserErrorCode {
   /** Unexpected internal error happened. */
   InternalError = 'INTERNAL_ERROR',
+  /** One or more metafields are not valid. */
+  InvalidMetafields = 'INVALID_METAFIELDS',
   /** One or more tags are not valid. */
   InvalidTag = 'INVALID_TAG',
   /** The item is not stocked at the intended location. */
@@ -30505,6 +33898,12 @@ export type LineItem = Node & {
   originalUnitPrice: Scalars['Money']['output'];
   /** In shop and presentment currencies, the unit price of the line item when the order was created. This value doesn't include discounts. */
   originalUnitPriceSet: MoneyBag;
+  /**
+   * The total price of the line item in shop and presentment currencies,
+   * after all discounts are applied and excluding refunded and removed quantities.
+   * This value doesn't include taxes.
+   */
+  priceAfterAllDiscountsBeforeTaxesSet: MoneyBag;
   /** The Product object associated with this line item's variant. */
   product?: Maybe<Product>;
   /** The number of units ordered, including refunded and removed units. */
@@ -30558,6 +33957,8 @@ export type LineItem = Node & {
   variantTitle?: Maybe<Scalars['String']['output']>;
   /** The name of the vendor who made the variant. */
   vendor?: Maybe<Scalars['String']['output']>;
+  /** The weight of a line item unit. */
+  weight?: Maybe<Weight>;
 };
 
 
@@ -31904,6 +35305,12 @@ export type Market = HasMetafieldDefinitions & HasMetafields & Node & {
   conditions?: Maybe<MarketConditions>;
   /** The market’s currency settings. */
   currencySettings?: Maybe<MarketCurrencySettings>;
+  /** The delivery settings for this market. */
+  delivery: MarketDeliveryConfigurations;
+  /** The discounts that are available in this market. */
+  discounts?: Maybe<DiscountNodeConnection>;
+  /** The number of discounts that are assigned to this market. */
+  discountsCount?: Maybe<Count>;
   /**
    * Whether the market is enabled to receive visitors and sales. **Note**: Regions in inactive
    * markets can't be selected on the storefront or in checkout.
@@ -32004,6 +35411,25 @@ export type MarketAssignedCustomizationArgs = {
  * and content translations.
  */
 export type MarketCatalogsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * A merchant-defined group of buyers identified by conditions such as their
+ * region, retail location, or company location. Each market allows configuration
+ * of a distinct, localized buyer experience. Customizations include, but are
+ * not limited to,
+ * [currency](https://shopify.dev/api/admin-graphql/current/mutations/marketCurrencySettingsUpdate),
+ * [pricing and product availability](https://shopify.dev/apps/internationalization/product-price-lists),
+ * [web presence](https://shopify.dev/api/admin-graphql/current/objects/MarketWebPresence),
+ * and content translations.
+ */
+export type MarketDiscountsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
   first?: InputMaybe<Scalars['Int']['input']>;
@@ -32199,6 +35625,8 @@ export enum MarketConditionApplicationType {
 
 /** The condition types for the condition set. */
 export enum MarketConditionType {
+  /** The condition checks the channel that the visitor is shopping from. */
+  Channel = 'CHANNEL',
   /** The condition checks the company location that the visitor is purchasing for. */
   CompanyLocation = 'COMPANY_LOCATION',
   /** The condition checks the location that the visitor is shopping from. */
@@ -32210,6 +35638,8 @@ export enum MarketConditionType {
 /** The conditions that determine whether a visitor is in a market. */
 export type MarketConditions = {
   __typename?: 'MarketConditions';
+  /** The channel conditions that determine whether a visitor is in the market. */
+  channelsCondition?: Maybe<ChannelsCondition>;
   /** The company location conditions that determine whether a visitor is in the market. */
   companyLocationsCondition?: Maybe<CompanyLocationsCondition>;
   /** The set of condition types that are defined for the market. */
@@ -32218,6 +35648,12 @@ export type MarketConditions = {
   locationsCondition?: Maybe<LocationsCondition>;
   /** The region conditions that determine whether a visitor is in the market. */
   regionsCondition?: Maybe<RegionsCondition>;
+};
+
+/** The input fields required to create or update a channel market condition. */
+export type MarketConditionsChannelsInput = {
+  /** A list of channel IDs to include in the market condition. */
+  channelIds?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
 
 /** The input fields required to create or update a company location market condition. */
@@ -32230,6 +35666,8 @@ export type MarketConditionsCompanyLocationsInput = {
 
 /** The input fields required to create or update the market conditions. */
 export type MarketConditionsInput = {
+  /** The channels to include in the market conditions. */
+  channelsCondition?: InputMaybe<MarketConditionsChannelsInput>;
   /** The company locations to include in the market conditions. */
   companyLocationsCondition?: InputMaybe<MarketConditionsCompanyLocationsInput>;
   /** The locations to include in the market conditions. */
@@ -32250,6 +35688,8 @@ export type MarketConditionsLocationsInput = {
 export type MarketConditionsRegionInput = {
   /** A country code to which this condition should apply. */
   countryCode: CountryCode;
+  /** A subdivision such as a province or state. */
+  subdivision?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** The input fields required to create or update a region market condition. */
@@ -32289,6 +35729,10 @@ export type MarketCreateInput = {
   conditions?: InputMaybe<MarketConditionsInput>;
   /** Currency settings for the market. */
   currencySettings?: InputMaybe<MarketCurrencySettingsUpdateInput>;
+  /** Delivery settings for the market. */
+  delivery?: InputMaybe<MarketDeliveryConfigurationsCreateInput>;
+  /** Discounts that are eligible for this market. */
+  discounts?: InputMaybe<Array<Scalars['ID']['input']>>;
   /**
    * A unique identifier for the market. For example `"ca"`.
    * If the handle isn't provided, then the handle is auto-generated based on the country or name.
@@ -32373,6 +35817,8 @@ export type MarketCurrencySettingsUserError = DisplayableError & {
 
 /** Possible error codes that can be returned by `MarketCurrencySettingsUserError`. */
 export enum MarketCurrencySettingsUserErrorCode {
+  /** Local currencies must be enabled when adaptive pricing is active. */
+  AdaptivePricingRequiresLocalCurrencies = 'ADAPTIVE_PRICING_REQUIRES_LOCAL_CURRENCIES',
   /** The currency settings of the given market cannot be changed because the market manager has exclusive control of pricing. */
   ManagedMarket = 'MANAGED_MARKET',
   /** The specified market wasn't found. */
@@ -32396,6 +35842,27 @@ export type MarketDeletePayload = {
   deletedId?: Maybe<Scalars['ID']['output']>;
   /** The list of errors that occurred from executing the mutation. */
   userErrors: Array<MarketUserError>;
+};
+
+/** Delivery configurations for a market. Container type for shipping configuration. */
+export type MarketDeliveryConfigurations = {
+  __typename?: 'MarketDeliveryConfigurations';
+  /** The shipping configuration for this market. Null means the market inherits shipping from its parent. */
+  shipping?: Maybe<ShippingConfiguration>;
+};
+
+/** The input fields for configuring delivery for a new market. */
+export type MarketDeliveryConfigurationsCreateInput = {
+  /** The shipping configuration for the market. */
+  shipping?: InputMaybe<ShippingConfigurationCreateInput>;
+};
+
+/** The input fields for configuring delivery for an existing market. */
+export type MarketDeliveryConfigurationsUpdateInput = {
+  /** When true, removes the shipping configuration so the market inherits shipping from its parent. */
+  removeShipping?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Shipping configuration changes. When omitted, shipping is not changed. */
+  shipping?: InputMaybe<ShippingConfigurationUpdateInput>;
 };
 
 /** An auto-generated type which holds one Market and a cursor during pagination. */
@@ -32511,6 +35978,8 @@ export type MarketLocalizationsRemovePayload = {
 /** The inclusive pricing strategy for a market. */
 export type MarketPriceInclusions = {
   __typename?: 'MarketPriceInclusions';
+  /** Whether adaptive pricing is enabled for the market. Only applicable to Managed Markets and must be ignored otherwise. */
+  adaptivePricingEnabled: Scalars['Boolean']['output'];
   /** The inclusive duties pricing strategy of the market. This determines if prices include duties. */
   inclusiveDutiesPricingStrategy: InclusiveDutiesPricingStrategy;
   /** The inclusive tax pricing strategy of the market. This determines if prices include taxes. */
@@ -32519,6 +35988,8 @@ export type MarketPriceInclusions = {
 
 /** The input fields used to create a price inclusion. */
 export type MarketPriceInclusionsInput = {
+  /** Whether adaptive pricing is enabled for the market. Only applicable for Markets with Managed Market enabled. When enabled, forces a state of `INCLUDES_TAXES_IN_PRICE_BASED_ON_COUNTRY`, `INCLUDE_DUTIES_IN_PRICE`, and `DDP`. When disabled, defaults to `INCLUDES_TAXES_IN_PRICE_BASED_ON_COUNTRY`, `ADD_DUTIES_AT_CHECKOUT`, and `DDP` unless otherwise specified. */
+  adaptivePricingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   /** The inclusive duties pricing strategy for the market. */
   dutiesPricingStrategy?: InputMaybe<InclusiveDutiesPricingStrategy>;
   /** The inclusive tax pricing strategy for the market. */
@@ -32583,6 +36054,28 @@ export type MarketRegionEdge = {
   node: MarketRegion;
 };
 
+/** A subdivision of a country which comprises a market. */
+export type MarketRegionSubdivision = MarketRegion & Node & {
+  __typename?: 'MarketRegionSubdivision';
+  /** The ISO code identifying the subdivision. */
+  code: Scalars['String']['output'];
+  /** The country the subdivision belongs to. */
+  country: MarketRegionSubdivisionCountry;
+  /** A globally-unique ID. */
+  id: Scalars['ID']['output'];
+  /** The name of the region. */
+  name: Scalars['String']['output'];
+};
+
+/** A country that a subdivision belongs to. */
+export type MarketRegionSubdivisionCountry = {
+  __typename?: 'MarketRegionSubdivisionCountry';
+  /** The ISO code identifying the country. */
+  code: CountryCode;
+  /** The name of the country. */
+  name: Scalars['String']['output'];
+};
+
 /** Return type for `marketRegionsCreate` mutation. */
 export type MarketRegionsCreatePayload = {
   __typename?: 'MarketRegionsCreatePayload';
@@ -32611,6 +36104,8 @@ export enum MarketStatus {
 
 /** The market types. */
 export enum MarketType {
+  /** The market applies to the visitor based on the channel. */
+  Channel = 'CHANNEL',
   /** The market applies to the visitor based on the company location. */
   CompanyLocation = 'COMPANY_LOCATION',
   /** The market applies to the visitor based on the location. */
@@ -32631,6 +36126,12 @@ export type MarketUpdateInput = {
   conditions?: InputMaybe<MarketConditionsUpdateInput>;
   /** Currency settings for the market. */
   currencySettings?: InputMaybe<MarketCurrencySettingsUpdateInput>;
+  /** Delivery setting updates. When omitted, delivery settings are not changed. */
+  delivery?: InputMaybe<MarketDeliveryConfigurationsUpdateInput>;
+  /** The discounts to add to the market. */
+  discountsToAdd?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** The discounts to remove from the market. */
+  discountsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** A unique identifier for the market. For example `"ca"`. */
   handle?: InputMaybe<Scalars['String']['input']>;
   /** Whether to update duplicate region or wildcard markets' status to draft. */
@@ -32673,10 +36174,22 @@ export type MarketUserError = DisplayableError & {
 
 /** Possible error codes that can be returned by `MarketUserError`. */
 export enum MarketUserErrorCode {
+  /** The given priceInclusions setup is not compatible with adaptive pricing. */
+  AdaptivePricingRequiredSetupError = 'ADAPTIVE_PRICING_REQUIRED_SETUP_ERROR',
+  /** Local currencies must be enabled when adaptive pricing is active. */
+  AdaptivePricingRequiresLocalCurrencies = 'ADAPTIVE_PRICING_REQUIRES_LOCAL_CURRENCIES',
+  /** Adaptive pricing can only be enabled for Markets with Managed Markets enabled. */
+  AdaptivePricingRequiresManagedMarkets = 'ADAPTIVE_PRICING_REQUIRES_MANAGED_MARKETS',
+  /** The maximum number of active B2B catalogs allowed by your plan has been reached. */
+  B2BCatalogLimitReached = 'B2B_CATALOG_LIMIT_REACHED',
   /** B2B markets must be merchant managed. */
   B2BMarketMustBeMerchantManaged = 'B2B_MARKET_MUST_BE_MERCHANT_MANAGED',
   /** The input value is blank. */
   Blank = 'BLANK',
+  /** Can't activate this market because the B2B catalog limit has been reached. */
+  CannotActivateMarketB2BCatalogLimitReached = 'CANNOT_ACTIVATE_MARKET_B2B_CATALOG_LIMIT_REACHED',
+  /** Can't add all subdivisions for a country to a market. */
+  CannotAddAllSubdivisionsForACountryToAMarket = 'CANNOT_ADD_ALL_SUBDIVISIONS_FOR_A_COUNTRY_TO_A_MARKET',
   /** Can't add customer account domain to a market. */
   CannotAddCustomerDomain = 'CANNOT_ADD_CUSTOMER_DOMAIN',
   /**
@@ -32698,6 +36211,8 @@ export enum MarketUserErrorCode {
    * @deprecated No longer used
    */
   CannotDeletePrimaryMarketWebPresence = 'CANNOT_DELETE_PRIMARY_MARKET_WEB_PRESENCE',
+  /** Can't delete the last subdivision-driven market. */
+  CannotDeleteSubdivisionMarket = 'CANNOT_DELETE_SUBDIVISION_MARKET',
   /** Can't disable the primary market. */
   CannotDisablePrimaryMarket = 'CANNOT_DISABLE_PRIMARY_MARKET',
   /** Can't have both subfolder and domain web presences. */
@@ -32716,6 +36231,12 @@ export enum MarketUserErrorCode {
   CatalogNotCompatibleWithConditionTypes = 'CATALOG_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** A market can only have market catalogs. */
   CatalogTypeNotSupported = 'CATALOG_TYPE_NOT_SUPPORTED',
+  /** A channel driver must have a channel specification. */
+  ChannelDriverMustHaveChannelSpecification = 'CHANNEL_DRIVER_MUST_HAVE_CHANNEL_SPECIFICATION',
+  /** A channel market must have a single channel driver. */
+  ChannelMarketMustHaveSingleChannelDriver = 'CHANNEL_MARKET_MUST_HAVE_SINGLE_CHANNEL_DRIVER',
+  /** The selected channel is not valid for a channel market. */
+  ChannelNotValidForChannelMarket = 'CHANNEL_NOT_VALID_FOR_CHANNEL_MARKET',
   /** One or more condition IDs were not found. */
   ConditionsNotFound = 'CONDITIONS_NOT_FOUND',
   /** Contains regions that cannot be managed. */
@@ -32724,6 +36245,12 @@ export enum MarketUserErrorCode {
   CustomizationsNotFound = 'CUSTOMIZATIONS_NOT_FOUND',
   /** The language isn't enabled on the store. */
   DisabledLanguage = 'DISABLED_LANGUAGE',
+  /** One or more discounts exceed the maximum number of markets allowed. */
+  DiscountExceedsMarketLimit = 'DISCOUNT_EXCEEDS_MARKET_LIMIT',
+  /** The shop does not have discounts enabled for B2B markets. */
+  DiscountNotCompatibleWithB2BMarket = 'DISCOUNT_NOT_COMPATIBLE_WITH_B2B_MARKET',
+  /** One or more discounts do not have market eligibility. */
+  DiscountNotMarketContextual = 'DISCOUNT_NOT_MARKET_CONTEXTUAL',
   /** Domain was not found. */
   DomainNotFound = 'DOMAIN_NOT_FOUND',
   /** Duplicates found in languages. */
@@ -32742,8 +36269,16 @@ export enum MarketUserErrorCode {
   InclusivePricingNotCompatibleWithConditionTypes = 'INCLUSIVE_PRICING_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** The specified conditions are not compatible with each other. */
   IncompatibleConditions = 'INCOMPATIBLE_CONDITIONS',
+  /** The selected customization can't be applied to this configuration. */
+  IncompatibleConfiguration = 'INCOMPATIBLE_CONFIGURATION',
   /** The input value is invalid. */
   Invalid = 'INVALID',
+  /** Channel ids are invalid. */
+  InvalidChannelIds = 'INVALID_CHANNEL_IDS',
+  /** A country condition and a subdivision condition belonging to the same country cannot be added to the same market. */
+  InvalidCountryAndSubdivisionConditions = 'INVALID_COUNTRY_AND_SUBDIVISION_CONDITIONS',
+  /** Can't add selected customizations to a market with a subdivision condition. */
+  InvalidCustomizationForSubdivisionCondition = 'INVALID_CUSTOMIZATION_FOR_SUBDIVISION_CONDITION',
   /** The province format is invalid. */
   InvalidProvinceFormat = 'INVALID_PROVINCE_FORMAT',
   /**
@@ -32753,6 +36288,8 @@ export enum MarketUserErrorCode {
   InvalidResponderForProvinceDrivenMarket = 'INVALID_RESPONDER_FOR_PROVINCE_DRIVEN_MARKET',
   /** Invalid combination of status and enabled. */
   InvalidStatusAndEnabledCombination = 'INVALID_STATUS_AND_ENABLED_COMBINATION',
+  /** The subdivision format is invalid. */
+  InvalidSubdivisionFormat = 'INVALID_SUBDIVISION_FORMAT',
   /** Location match all is only valid with one non-match all region. */
   LocationMatchAllRequiresOneSpecificRegion = 'LOCATION_MATCH_ALL_REQUIRES_ONE_SPECIFIC_REGION',
   /** A location's country does not match the region's country. */
@@ -32765,6 +36302,8 @@ export enum MarketUserErrorCode {
   ManagedMarketsResourceNotAllowed = 'MANAGED_MARKETS_RESOURCE_NOT_ALLOWED',
   /** A direct connection catalog can't be attached to a market. */
   MarketCantHaveDirectConnectionCatalog = 'MARKET_CANT_HAVE_DIRECT_CONNECTION_CATALOG',
+  /** Market managers and condition types are not compatible with each other. */
+  MarketManagerNotCompatibleWithConditionTypes = 'MARKET_MANAGER_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /**
    * Market and condition types are not compatible with each other.
    * @deprecated This will no longer be used after legacy markets are removed in April 2026
@@ -32780,6 +36319,8 @@ export enum MarketUserErrorCode {
   MissingCountryCode = 'MISSING_COUNTRY_CODE',
   /** The province code is missing. */
   MissingProvinceCode = 'MISSING_PROVINCE_CODE',
+  /** The subdivision code is missing. */
+  MissingSubdivisionCode = 'MISSING_SUBDIVISION_CODE',
   /** All retail locations in a market must be in the same country. */
   MixedCountryLocationsNotAllowed = 'MIXED_COUNTRY_LOCATIONS_NOT_ALLOWED',
   /** The shop's payment gateway does not support enabling more than one currency. */
@@ -32811,6 +36352,8 @@ export enum MarketUserErrorCode {
   ProvinceDoesNotExist = 'PROVINCE_DOES_NOT_EXIST',
   /** The market region wasn't found. */
   RegionNotFound = 'REGION_NOT_FOUND',
+  /** The selected region is not supported for the selected channel. */
+  RegionNotSupportedForChannel = 'REGION_NOT_SUPPORTED_FOR_CHANNEL',
   /** Cannot add region-specific language. */
   RegionSpecificLanguage = 'REGION_SPECIFIC_LANGUAGE',
   /** One of `subfolderSuffix` or `domainId` is required. */
@@ -32822,6 +36365,8 @@ export enum MarketUserErrorCode {
   RequiresExactlyOneOption = 'REQUIRES_EXACTLY_ONE_OPTION',
   /** Retail location currency must be local. */
   RetailLocationCurrencyMustBeLocal = 'RETAIL_LOCATION_CURRENCY_MUST_BE_LOCAL',
+  /** Shipping and condition types are not compatible with each other. */
+  ShippingNotCompatibleWithConditionTypes = 'SHIPPING_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** The shop must have a web presence that uses the primary domain. */
   ShopMustHavePrimaryDomainWebPresence = 'SHOP_MUST_HAVE_PRIMARY_DOMAIN_WEB_PRESENCE',
   /**
@@ -32833,6 +36378,10 @@ export enum MarketUserErrorCode {
   SpecifiedConditionsCannotBeEmpty = 'SPECIFIED_CONDITIONS_CANNOT_BE_EMPTY',
   /** With an ID list in input, SPECIFIED is not needed. */
   SpecifiedNotValidForInput = 'SPECIFIED_NOT_VALID_FOR_INPUT',
+  /** The subdivision doesn't exist. */
+  SubdivisionDoesNotExist = 'SUBDIVISION_DOES_NOT_EXIST',
+  /** The selected subdivision does not belong to the selected country. */
+  SubdivisionMustBelongToCountry = 'SUBDIVISION_MUST_BELONG_TO_COUNTRY',
   /** The subfolder suffix is invalid, please provide a different value. */
   SubfolderSuffixCannotBeScriptCode = 'SUBFOLDER_SUFFIX_CANNOT_BE_SCRIPT_CODE',
   /** The subfolder suffix must be at least 2 letters. */
@@ -33642,8 +37191,6 @@ export type MarketingEngagementInput = {
   firstTimeCustomers?: InputMaybe<Scalars['Decimal']['input']>;
   /** The total number of times marketing content was displayed to users, whether or not an interaction occurred. For message-based platforms such as email or SMS, this represents the number of marketing emails or messages that were delivered. */
   impressionsCount?: InputMaybe<Scalars['Int']['input']>;
-  /** Specifies how the provided metrics have been aggregated. Cumulative metrics are aggregated from the first day of reporting up to and including `occuredOn`. Non-cumulative metrics are aggregated over the single day indicated in `occuredOn`. Cumulative metrics will monotonically increase in time as each record includes the previous day's values, and so on. Non-cumulative metrics are required going forward; cumulative metrics are deprecated. */
-  isCumulative: Scalars['Boolean']['input'];
   /** The calendar date (in the time zone offset specified by the utcOffset field) for which the metrics are being reported. For example, a shop in UTC-5 would set utcOffset="-05:00" and aggregate all engagements from 05:00:00Z up to 29:00:00Z (5am UTC next day) for each call. */
   occurredOn: Scalars['Date']['input'];
   /** The number of orders generated from the marketing content. */
@@ -33808,6 +37355,8 @@ export type MarketsCatalogsEntitlement = {
   __typename?: 'MarketsCatalogsEntitlement';
   /** Whether catalogs are enabled. */
   enabled: Scalars['Boolean']['output'];
+  /** The maximum number of catalogs allowed. */
+  limit: Scalars['Int']['output'];
 };
 
 /** The entitlements for region markets. */
@@ -34687,6 +38236,8 @@ export type Metafield = HasCompareDigest & HasPublishedTranslations & LegacyInte
   reference?: Maybe<MetafieldReference>;
   /** A list of reference objects if the metafield's type is a resource reference list. */
   references?: Maybe<MetafieldReferenceConnection>;
+  /** The size of the metafield value in bytes. */
+  sizeInBytes: Scalars['Int']['output'];
   /** The published translations associated with the resource. */
   translations: Array<Translation>;
   /**
@@ -35201,6 +38752,8 @@ export enum MetafieldDefinitionCreateUserErrorCode {
   InvalidOption = 'INVALID_OPTION',
   /** The maximum limit of definitions per owner type has exceeded. */
   LimitExceeded = 'LIMIT_EXCEEDED',
+  /** Market metafields and condition types are not compatible with each other. */
+  MarketMetafieldsNotCompatibleWithConditionTypes = 'MARKET_METAFIELDS_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** You have reached the maximum allowed definitions for automated collections. */
   OwnerTypeLimitExceededForAutomatedCollections = 'OWNER_TYPE_LIMIT_EXCEEDED_FOR_AUTOMATED_COLLECTIONS',
   /** You have reached the maximum allowed definitions to be used as admin filters. */
@@ -35584,6 +39137,8 @@ export enum MetafieldDefinitionUpdateUserErrorCode {
   InvalidInputCombination = 'INVALID_INPUT_COMBINATION',
   /** An invalid option. */
   InvalidOption = 'INVALID_OPTION',
+  /** Market metafields and condition types are not compatible with each other. */
+  MarketMetafieldsNotCompatibleWithConditionTypes = 'MARKET_METAFIELDS_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** Action cannot proceed. Definition is currently in use. */
   MetafieldDefinitionInUse = 'METAFIELD_DEFINITION_IN_USE',
   /** You cannot change the metaobject definition pointed to by a metaobject reference metafield definition. */
@@ -35770,6 +39325,8 @@ export enum MetafieldOwnerType {
   SellingPlan = 'SELLING_PLAN',
   /** The Shop metafield owner type. */
   Shop = 'SHOP',
+  /** The Transfer metafield owner type. */
+  Transfer = 'TRANSFER',
   /** The Validation metafield owner type. */
   Validation = 'VALIDATION'
 }
@@ -35968,6 +39525,8 @@ export enum MetafieldsSetUserErrorCode {
   InvalidValue = 'INVALID_VALUE',
   /** The input value should be less than or equal to the maximum value allowed. */
   LessThanOrEqualTo = 'LESS_THAN_OR_EQUAL_TO',
+  /** Market metafields and condition types are not compatible with each other. */
+  MarketMetafieldsNotCompatibleWithConditionTypes = 'MARKET_METAFIELDS_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** The input value needs to be blank. */
   Present = 'PRESENT',
   /** The metafield has been modified since it was loaded. */
@@ -36022,6 +39581,8 @@ export type Metaobject = Node & {
   type: Scalars['String']['output'];
   /** When the object was last updated. */
   updatedAt: Scalars['DateTime']['output'];
+  /** The values of the metaobject. */
+  values: Scalars['JSON']['output'];
 };
 
 
@@ -36324,6 +39885,8 @@ export type MetaobjectCreateInput = {
   handle?: InputMaybe<Scalars['String']['input']>;
   /** The type of the metaobject. Must match an existing metaobject definition type. */
   type: Scalars['String']['input'];
+  /** The field values for the metaobject as a JSON object, keyed by field definition key. Cannot be used in conjunction with `fields`. */
+  values?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 /** Return type for `metaobjectCreate` mutation. */
@@ -36695,6 +40258,8 @@ export type MetaobjectUpdateInput = {
   handle?: InputMaybe<Scalars['String']['input']>;
   /** Whether to create a redirect for the metaobject. */
   redirectNewHandle?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The field values for the metaobject as a JSON object, keyed by field definition key. This is a full replacement — omitted keys are cleared on an existing record. Cannot be used in conjunction with `fields`. */
+  values?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 /** Return type for `metaobjectUpdate` mutation. */
@@ -37450,6 +41015,12 @@ export type Mutation = {
    * @deprecated Use `collectionUpdate` with inclusion.selectionsToAdd instead.
    */
   collectionAddProductsV2?: Maybe<CollectionAddProductsV2Payload>;
+  /** Creates a shareable collection source that can later be linked to one or more collections. */
+  collectionConditionsSourceCreate?: Maybe<CollectionConditionsSourceCreatePayload>;
+  /** Deletes a shareable collection source owned by the calling app. */
+  collectionConditionsSourceDelete?: Maybe<CollectionConditionsSourceDeletePayload>;
+  /** Updates a shareable collection source owned by the calling app. */
+  collectionConditionsSourceUpdate?: Maybe<CollectionConditionsSourceUpdatePayload>;
   /**
    * Creates a [collection](https://shopify.dev/docs/api/admin-graphql/latest/objects/Collection)
    * to group [products](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) together
@@ -37930,6 +41501,12 @@ export type Mutation = {
   customerUpdate?: Maybe<CustomerUpdatePayload>;
   /** Updates a customer's default address. */
   customerUpdateDefaultAddress?: Maybe<CustomerUpdateDefaultAddressPayload>;
+  /**
+   * Updates a [customer](https://shopify.dev/docs/api/admin-graphql/latest/objects/Customer)'s WhatsApp marketing consent information. The customer's WhatsApp account is identified by their [phone number](https://shopify.dev/docs/api/admin-graphql/latest/objects/CustomerPhoneNumber).
+   *
+   * You can set whether the customer subscribes or unsubscribes to WhatsApp marketing and specify the [opt-in level](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerWhatsAppMarketingConsentUpdate#arguments-input.fields.whatsAppMarketingConsent.optInLevel). Optionally include when the consent was collected and which [location](https://shopify.dev/docs/api/admin-graphql/latest/mutations/customerWhatsAppMarketingConsentUpdate#arguments-input.fields.whatsAppMarketingConsent.sourceLocationId) collected it.
+   */
+  customerWhatsAppMarketingConsentUpdate?: Maybe<CustomerWhatsAppMarketingConsentUpdatePayload>;
   /** Opt out a customer from data sale. */
   dataSaleOptOut?: Maybe<DataSaleOptOutPayload>;
   /**
@@ -38757,6 +42334,34 @@ export type Mutation = {
   giftCardDeactivate?: Maybe<GiftCardDeactivatePayload>;
   /** Removes funds from a gift card, decreasing its available balance. Use this for manual balance adjustments — for example, correcting an accidental over-credit or applying a fee. */
   giftCardDebit?: Maybe<GiftCardDebitPayload>;
+  /**
+   * Creates or updates a
+   * [`gift card`](https://shopify.dev/docs/api/admin-graphql/latest/objects/GiftCard)
+   * product. This mutation is specifically designed for gift card products and automatically sets
+   * the `giftCard` field to `true`, applies gift card variant defaults (non-taxable, no shipping
+   * required, inventory untracked), and omits fields that aren't relevant to gift cards.
+   *
+   * For list fields like
+   * [`variants`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet#arguments-input.fields.variants),
+   * the mutation performs a full replacement: it creates new entries, updates existing ones, and
+   * removes any entries not included in the input. For all other fields, only included fields
+   * change and omitted fields remain unchanged.
+   *
+   * You can run the mutation synchronously to receive the updated product immediately, or
+   * asynchronously by setting
+   * [`synchronous`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet#arguments-synchronous)`: false`
+   * to receive a
+   * [`ProductSetOperation`](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductSetOperation)
+   * object instead. Use the
+   * [`productOperation`](https://shopify.dev/docs/api/admin-graphql/latest/queries/productOperation)
+   * query to check the status and retrieve the product details when running asynchronously.
+   *
+   * > Note:
+   * > The
+   * [`issuanceCurrency`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet#arguments-input.fields.issuanceCurrency)
+   * and [`crossCurrencyRedeemable`](https://shopify.dev/docs/api/admin-graphql/latest/mutations/giftCardProductSet#arguments-input.fields.crossCurrencyRedeemable) fields can only be set during product creation. They can't be changed after the product is created.
+   */
+  giftCardProductSet?: Maybe<GiftCardProductSetPayload>;
   /** Sends a notification to the customer who purchased a gift card, including the gift card details and code. The notification is delivered using the customer's available contact method. Use this to resend the purchase confirmation or remind the purchaser about a gift card they bought. */
   giftCardSendNotificationToCustomer?: Maybe<GiftCardSendNotificationToCustomerPayload>;
   /** Sends a notification to the designated recipient of a gift card, delivering the gift card code and redemption instructions. The notification is delivered using the recipient's available contact method. Use this to deliver or re-deliver the gift card to the intended recipient. */
@@ -38846,16 +42451,6 @@ export type Mutation = {
    * > For more information, see the [idempotency documentation](https://shopify.dev/docs/api/usage/idempotent-requests).
    */
   inventorySetQuantities?: Maybe<InventorySetQuantitiesPayload>;
-  /**
-   * Set up scheduled changes of inventory items.
-   *
-   * > Caution:
-   * > As of 2026-01, this mutation supports an optional idempotency key using the `@idempotent` directive.
-   * > As of 2026-04, the idempotency key is required and must be provided using the `@idempotent` directive.
-   * > For more information, see the [idempotency documentation](https://shopify.dev/docs/api/usage/idempotent-requests).
-   * @deprecated Scheduled changes will be phased out in 2026-07.
-   */
-  inventorySetScheduledChanges?: Maybe<InventorySetScheduledChangesPayload>;
   /**
    * Adds items to an inventory shipment.
    *
@@ -39235,6 +42830,21 @@ export type Mutation = {
   /** Update a mobile platform application. */
   mobilePlatformApplicationUpdate?: Maybe<MobilePlatformApplicationUpdatePayload>;
   /**
+   * Deletes an order attribution definition for the calling app on the current shop. Existing orders
+   * attributed to this definition are preserved.
+   */
+  orderAttributionDefinitionDelete?: Maybe<OrderAttributionDefinitionDeletePayload>;
+  /**
+   * Upserts an order attribution definition for the calling app on the current shop. Apps can use
+   * attribution definitions to label orders they route to a shop, replacing or augmenting any definitions
+   * shipped declaratively via the `order_attribution_config` extension.
+   *
+   * If a definition with the same handle exists for this app on the shop, the supplied input fields are
+   * merged onto it; fields omitted from the input are left unchanged. Otherwise a new definition is
+   * created. To explicitly clear the stored `icon` on an existing definition, pass `icon: null`.
+   */
+  orderAttributionDefinitionUpsert?: Maybe<OrderAttributionDefinitionUpsertPayload>;
+  /**
    * Cancels an order, with options for refunding, restocking inventory, and customer notification.
    *
    * > Caution:
@@ -39549,6 +43159,14 @@ export type Mutation = {
   paymentCustomizationUpdate?: Maybe<PaymentCustomizationUpdatePayload>;
   /** Sends an email payment reminder for a payment schedule. */
   paymentReminderSend?: Maybe<PaymentReminderSendPayload>;
+  /**
+   * Captures payment for a due [`PaymentSchedule`](https://shopify.dev/docs/api/admin-graphql/latest/objects/PaymentSchedule) using the vaulted payment method associated with the order.
+   *
+   * The mutation resolves the order and mandate from the given payment schedule, then initiates
+   * an asynchronous payment capture. Use the returned `jobResult` to poll for the status of the
+   * payment capture.
+   */
+  paymentScheduleCapture?: Maybe<PaymentScheduleCapturePayload>;
   /** Create payment terms on an order. To create payment terms on a draft order, use a draft order mutation and include the request with the `DraftOrderInput`. */
   paymentTermsCreate?: Maybe<PaymentTermsCreatePayload>;
   /** Delete payment terms for an order. To delete payment terms on a draft order, use a draft order mutation and include the request with the `DraftOrderInput`. */
@@ -39565,6 +43183,8 @@ export type Mutation = {
   pointOfSaleDevicePaymentSessionCount?: Maybe<PointOfSaleDevicePaymentSessionCountPayload>;
   /** Opens a point of sale device payment session. */
   pointOfSaleDevicePaymentSessionOpen?: Maybe<PointOfSaleDevicePaymentSessionOpenPayload>;
+  /** Installs storefront generation preview for shop. */
+  previewInstall?: Maybe<PreviewInstallPayload>;
   /**
    * Creates a [`PriceList`](https://shopify.dev/docs/api/admin-graphql/latest/objects/PriceList). Price lists enable contextual pricing by defining fixed prices or percentage-based adjustments.
    *
@@ -40430,6 +44050,8 @@ export type Mutation = {
   serverPixelCreate?: Maybe<ServerPixelCreatePayload>;
   /** Deletes the Server Pixel associated with the current app & shop. */
   serverPixelDelete?: Maybe<ServerPixelDeletePayload>;
+  /** Purchases shipping label. */
+  shippingLabelPurchase?: Maybe<ShippingLabelPurchasePayload>;
   /** Deletes a shipping package. */
   shippingPackageDelete?: Maybe<ShippingPackageDeletePayload>;
   /**
@@ -41113,8 +44735,26 @@ export type MutationCollectionAddProductsV2Args = {
 
 
 /** The schema's entry point for all mutation operations. */
+export type MutationCollectionConditionsSourceCreateArgs = {
+  input: CollectionCreateConditionsSourceInput;
+};
+
+
+/** The schema's entry point for all mutation operations. */
+export type MutationCollectionConditionsSourceDeleteArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The schema's entry point for all mutation operations. */
+export type MutationCollectionConditionsSourceUpdateArgs = {
+  input: CollectionUpdateConditionsSourceInput;
+};
+
+
+/** The schema's entry point for all mutation operations. */
 export type MutationCollectionCreateArgs = {
-  input: CollectionInput;
+  collection?: InputMaybe<CollectionCreateInput>;
 };
 
 
@@ -41158,7 +44798,7 @@ export type MutationCollectionUnpublishArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationCollectionUpdateArgs = {
-  input: CollectionInput;
+  collection?: InputMaybe<CollectionUpdateInput>;
 };
 
 
@@ -41620,6 +45260,12 @@ export type MutationCustomerUpdateArgs = {
 export type MutationCustomerUpdateDefaultAddressArgs = {
   addressId: Scalars['ID']['input'];
   customerId: Scalars['ID']['input'];
+};
+
+
+/** The schema's entry point for all mutation operations. */
+export type MutationCustomerWhatsAppMarketingConsentUpdateArgs = {
+  input: CustomerWhatsAppMarketingConsentUpdateInput;
 };
 
 
@@ -42320,6 +45966,14 @@ export type MutationGiftCardDebitArgs = {
 
 
 /** The schema's entry point for all mutation operations. */
+export type MutationGiftCardProductSetArgs = {
+  identifier?: InputMaybe<ProductSetIdentifiers>;
+  input: GiftCardProductSetInput;
+  synchronous?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The schema's entry point for all mutation operations. */
 export type MutationGiftCardSendNotificationToCustomerArgs = {
   id: Scalars['ID']['input'];
 };
@@ -42389,12 +46043,6 @@ export type MutationInventorySetOnHandQuantitiesArgs = {
 /** The schema's entry point for all mutation operations. */
 export type MutationInventorySetQuantitiesArgs = {
   input: InventorySetQuantitiesInput;
-};
-
-
-/** The schema's entry point for all mutation operations. */
-export type MutationInventorySetScheduledChangesArgs = {
-  input: InventorySetScheduledChangesInput;
 };
 
 
@@ -42818,7 +46466,8 @@ export type MutationMetaobjectUpdateArgs = {
 /** The schema's entry point for all mutation operations. */
 export type MutationMetaobjectUpsertArgs = {
   handle: MetaobjectHandleInput;
-  metaobject: MetaobjectUpsertInput;
+  metaobject?: InputMaybe<MetaobjectUpsertInput>;
+  values?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 
@@ -42838,6 +46487,18 @@ export type MutationMobilePlatformApplicationDeleteArgs = {
 export type MutationMobilePlatformApplicationUpdateArgs = {
   id: Scalars['ID']['input'];
   input: MobilePlatformApplicationUpdateInput;
+};
+
+
+/** The schema's entry point for all mutation operations. */
+export type MutationOrderAttributionDefinitionDeleteArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The schema's entry point for all mutation operations. */
+export type MutationOrderAttributionDefinitionUpsertArgs = {
+  input: OrderAttributionDefinitionUpsertInput;
 };
 
 
@@ -43090,6 +46751,12 @@ export type MutationPaymentReminderSendArgs = {
 
 
 /** The schema's entry point for all mutation operations. */
+export type MutationPaymentScheduleCaptureArgs = {
+  paymentScheduleId: Scalars['ID']['input'];
+};
+
+
+/** The schema's entry point for all mutation operations. */
 export type MutationPaymentTermsCreateArgs = {
   paymentTermsAttributes: PaymentTermsCreateInput;
   referenceId: Scalars['ID']['input'];
@@ -43156,6 +46823,12 @@ export type MutationPointOfSaleDevicePaymentSessionOpenArgs = {
   reasonCodeId?: InputMaybe<Scalars['ID']['input']>;
   staffMemberId: Scalars['ID']['input'];
   time?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+
+/** The schema's entry point for all mutation operations. */
+export type MutationPreviewInstallArgs = {
+  storefrontGenerationPreviewUuid: Scalars['String']['input'];
 };
 
 
@@ -43742,6 +47415,12 @@ export type MutationSellingPlanGroupUpdateArgs = {
 
 
 /** The schema's entry point for all mutation operations. */
+export type MutationShippingLabelPurchaseArgs = {
+  shippingLabelPurchase: ShippingLabelPurchaseInput;
+};
+
+
+/** The schema's entry point for all mutation operations. */
 export type MutationShippingPackageDeleteArgs = {
   id: Scalars['ID']['input'];
 };
@@ -43870,6 +47549,7 @@ export type MutationSubscriptionBillingAttemptCreateArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionBillingCycleBulkChargeArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   billingAttemptExpectedDateRange: SubscriptionBillingCyclesDateRangeSelector;
   filters?: InputMaybe<SubscriptionBillingCycleBulkFilters>;
   inventoryPolicy?: InputMaybe<SubscriptionBillingAttemptInventoryPolicy>;
@@ -43886,6 +47566,7 @@ export type MutationSubscriptionBillingCycleBulkSearchArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionBillingCycleChargeArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   billingCycleSelector: SubscriptionBillingCycleSelector;
   inventoryPolicy?: InputMaybe<SubscriptionBillingAttemptInventoryPolicy>;
   paymentProcessingPolicy?: InputMaybe<SubscriptionBillingAttemptPaymentProcessingPolicy>;
@@ -43908,6 +47589,7 @@ export type MutationSubscriptionBillingCycleContractDraftConcatenateArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionBillingCycleContractEditArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   billingCycleInput: SubscriptionBillingCycleInput;
 };
 
@@ -43946,6 +47628,7 @@ export type MutationSubscriptionBillingCycleUnskipArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractActivateArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   subscriptionContractId: Scalars['ID']['input'];
 };
 
@@ -43958,6 +47641,7 @@ export type MutationSubscriptionContractAtomicCreateArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractCancelArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   subscriptionContractId: Scalars['ID']['input'];
 };
 
@@ -43970,24 +47654,28 @@ export type MutationSubscriptionContractCreateArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractExpireArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   subscriptionContractId: Scalars['ID']['input'];
 };
 
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractFailArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   subscriptionContractId: Scalars['ID']['input'];
 };
 
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractPauseArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   subscriptionContractId: Scalars['ID']['input'];
 };
 
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractProductChangeArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   input: SubscriptionContractProductChangeInput;
   lineId: Scalars['ID']['input'];
   subscriptionContractId: Scalars['ID']['input'];
@@ -44003,6 +47691,7 @@ export type MutationSubscriptionContractSetNextBillingDateArgs = {
 
 /** The schema's entry point for all mutation operations. */
 export type MutationSubscriptionContractUpdateArgs = {
+  actor?: InputMaybe<SubscriptionActor>;
   contractId: Scalars['ID']['input'];
 };
 
@@ -44643,6 +48332,8 @@ export enum OnlineStoreThemeFilesUserErrorsCode {
   LessThanOrEqualTo = 'LESS_THAN_OR_EQUAL_TO',
   /** The record with the ID used as the input value couldn't be found. */
   NotFound = 'NOT_FOUND',
+  /** Theme contextualization and condition types are not compatible with each other. */
+  ThemeContextualizationNotCompatibleWithConditionTypes = 'THEME_CONTEXTUALIZATION_NOT_COMPATIBLE_WITH_CONDITION_TYPES',
   /** There are theme files with conflicts. */
   ThemeFilesConflict = 'THEME_FILES_CONFLICT',
   /** This action is not available on your current plan. Please upgrade to access theme editing features. */
@@ -44788,6 +48479,8 @@ export type Order = CommentEventSubject & HasEvents & HasLocalizationExtensions 
    * Learn more about [building apps for orders and fulfillment](https://shopify.dev/docs/apps/build/orders-fulfillment).
    */
   app?: Maybe<OrderApp>;
+  /** The attribution details for the order. */
+  attribution?: Maybe<OrderAttribution>;
   /**
    * The billing address associated with the payment method selected by the customer for an order.
    * Returns `null` if no billing address was provided during checkout.
@@ -44823,6 +48516,8 @@ export type Order = CommentEventSubject & HasEvents & HasLocalizationExtensions 
   cartDiscountAmount?: Maybe<Scalars['Money']['output']>;
   /** The total discount amount applied at the time the order was created, displayed in both shop and presentment currencies, before returns, refunds, order edits, and cancellations. This field only includes discounts applied to the entire order. */
   cartDiscountAmountSet?: Maybe<MoneyBag>;
+  /** The token associated with the cart that was used to create the order. */
+  cartToken?: Maybe<Scalars['String']['output']>;
   /**
    * The sales channel from which an order originated, such as the [Online Store](https://shopify.dev/docs/apps/build/app-surfaces#online-store) or [Shopify POS](https://shopify.dev/docs/apps/build/app-surfaces#point-of-sale).
    * @deprecated Use `publication` instead.
@@ -44834,6 +48529,8 @@ export type Order = CommentEventSubject & HasEvents & HasLocalizationExtensions 
    * @deprecated Use `attribution` instead.
    */
   channelInformation?: Maybe<ChannelInformation>;
+  /** The token associated with the checkout that was used to create the order. Useful for correlating an order with the checkout it originated from, including in web pixels and analytics workflows. */
+  checkoutToken?: Maybe<Scalars['String']['output']>;
   /** The IP address of the customer who placed the order. Useful for fraud detection and geographic analysis. */
   clientIp?: Maybe<Scalars['String']['output']>;
   /** Whether an order is closed. An order is considered closed if all its line items have been fulfilled or canceled, and all financial transactions are complete. */
@@ -46147,6 +49844,118 @@ export type OrderApp = {
   name: Scalars['String']['output'];
 };
 
+/** The attribution details for an order. */
+export type OrderAttribution = {
+  __typename?: 'OrderAttribution';
+  /** The display name of the attribution source. */
+  displayName: Scalars['String']['output'];
+  /** An identifier for the attribution source. */
+  handle: Scalars['String']['output'];
+  /** Sanitized SVG content used as the attribution source icon. */
+  icon?: Maybe<Scalars['String']['output']>;
+};
+
+/**
+ * An attribution definition that an app can use to label orders it routes to a shop.
+ * Definitions can be supplied declaratively via the `order_attribution_config` extension or created
+ * dynamically per-shop via the Admin API.
+ */
+export type OrderAttributionDefinition = Node & {
+  __typename?: 'OrderAttributionDefinition';
+  /** A human-readable name for the definition, displayed in Shopify Admin and on order details. */
+  displayName: Scalars['String']['output'];
+  /** A unique identifier for the definition, scoped to the calling app on a single shop. Used as the `attribution_handle` value when an app attributes an order to this definition. */
+  handle: Scalars['String']['output'];
+  /** Sanitized SVG content used as the icon for orders attributed to this definition. May be null when no icon is provided. */
+  icon?: Maybe<Scalars['String']['output']>;
+  /** A globally-unique ID. */
+  id: Scalars['ID']['output'];
+};
+
+/** An auto-generated type for paginating through multiple OrderAttributionDefinitions. */
+export type OrderAttributionDefinitionConnection = {
+  __typename?: 'OrderAttributionDefinitionConnection';
+  /** The connection between the node and its parent. Each edge contains a minimum of the edge's cursor and the node. */
+  edges: Array<OrderAttributionDefinitionEdge>;
+  /** A list of nodes that are contained in OrderAttributionDefinitionEdge. You can fetch data about an individual node, or you can follow the edges to fetch data about a collection of related nodes. At each node, you specify the fields that you want to retrieve. */
+  nodes: Array<OrderAttributionDefinition>;
+  /** An object that’s used to retrieve [cursor information](https://shopify.dev/api/usage/pagination-graphql) about the current page. */
+  pageInfo: PageInfo;
+};
+
+/** Return type for `orderAttributionDefinitionDelete` mutation. */
+export type OrderAttributionDefinitionDeletePayload = {
+  __typename?: 'OrderAttributionDefinitionDeletePayload';
+  /** The ID of the deleted order attribution definition. */
+  deletedId?: Maybe<Scalars['ID']['output']>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<OrderAttributionDefinitionDeleteUserError>;
+};
+
+/** An error that occurs during the execution of `OrderAttributionDefinitionDelete`. */
+export type OrderAttributionDefinitionDeleteUserError = DisplayableError & {
+  __typename?: 'OrderAttributionDefinitionDeleteUserError';
+  /** The error code. */
+  code?: Maybe<OrderAttributionDefinitionDeleteUserErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `OrderAttributionDefinitionDeleteUserError`. */
+export enum OrderAttributionDefinitionDeleteUserErrorCode {
+  /** The input value is invalid. */
+  Invalid = 'INVALID',
+  /** The record with the ID used as the input value couldn't be found. */
+  NotFound = 'NOT_FOUND'
+}
+
+/** An auto-generated type which holds one OrderAttributionDefinition and a cursor during pagination. */
+export type OrderAttributionDefinitionEdge = {
+  __typename?: 'OrderAttributionDefinitionEdge';
+  /** The position of each node in an array, used in [pagination](https://shopify.dev/api/usage/pagination-graphql). */
+  cursor: Scalars['String']['output'];
+  /** The item at the end of OrderAttributionDefinitionEdge. */
+  node: OrderAttributionDefinition;
+};
+
+/** The input fields for upserting an order attribution definition. */
+export type OrderAttributionDefinitionUpsertInput = {
+  /** A human-readable name for the definition, displayed in Shopify Admin and on order details. */
+  displayName: Scalars['String']['input'];
+  /** A unique identifier for the definition, scoped to the calling app on a single shop. Case insensitive. Used to match an existing definition when upserting. */
+  handle: Scalars['String']['input'];
+  /** Sanitized SVG content used as the icon for orders attributed to this definition. Must conform to the platform's SVG sanitization rules and a 0 0 20 20 viewbox. Omit this field to leave the existing icon unchanged on update, or pass `null` to clear it. */
+  icon?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Return type for `orderAttributionDefinitionUpsert` mutation. */
+export type OrderAttributionDefinitionUpsertPayload = {
+  __typename?: 'OrderAttributionDefinitionUpsertPayload';
+  /** The order attribution definition that was upserted. */
+  orderAttributionDefinition?: Maybe<OrderAttributionDefinition>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<OrderAttributionDefinitionUpsertUserError>;
+};
+
+/** An error that occurs during the execution of `OrderAttributionDefinitionUpsert`. */
+export type OrderAttributionDefinitionUpsertUserError = DisplayableError & {
+  __typename?: 'OrderAttributionDefinitionUpsertUserError';
+  /** The error code. */
+  code?: Maybe<OrderAttributionDefinitionUpsertUserErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `OrderAttributionDefinitionUpsertUserError`. */
+export enum OrderAttributionDefinitionUpsertUserErrorCode {
+  /** The input value is invalid. */
+  Invalid = 'INVALID'
+}
+
 /** Return type for `orderCancel` mutation. */
 export type OrderCancelPayload = {
   __typename?: 'OrderCancelPayload';
@@ -46507,16 +50316,43 @@ export type OrderCreateLineItemPropertyInput = {
   value: Scalars['String']['input'];
 };
 
+/** A job result for tracking the status of a mandate payment request on an order. */
+export type OrderCreateMandatePaymentJobResult = JobResult & Node & {
+  __typename?: 'OrderCreateMandatePaymentJobResult';
+  /** This indicates if the job is still queued or has been run. */
+  done: Scalars['Boolean']['output'];
+  /** Returns any errors that occurred during the mandate payment. */
+  errors: Array<UserError>;
+  /** A globally-unique ID that's returned when running an asynchronous mutation. */
+  id: Scalars['ID']['output'];
+  /** The order associated with the mandate payment request. */
+  order?: Maybe<Order>;
+  /** The current status of the mandate payment request. */
+  status: OrderCreateMandatePaymentStatus;
+};
+
 /** Return type for `orderCreateMandatePayment` mutation. */
 export type OrderCreateMandatePaymentPayload = {
   __typename?: 'OrderCreateMandatePaymentPayload';
   /** The async job used for charging the payment. */
   job?: Maybe<Job>;
+  /** The job result for tracking the status of the mandate payment request. */
+  jobResult?: Maybe<OrderCreateMandatePaymentJobResult>;
   /** The Unique ID for the created payment. */
   paymentReferenceId?: Maybe<Scalars['String']['output']>;
   /** The list of errors that occurred from executing the mutation. */
   userErrors: Array<OrderCreateMandatePaymentUserError>;
 };
+
+/** Represents the status of a mandate payment request. */
+export enum OrderCreateMandatePaymentStatus {
+  /** The mandate payment has failed. */
+  Failed = 'FAILED',
+  /** The mandate payment request has been initiated. */
+  Started = 'STARTED',
+  /** The mandate payment has been completed successfully. */
+  Succeeded = 'SUCCEEDED'
+}
 
 /** An error that occurs during the execution of `OrderCreateMandatePayment`. */
 export type OrderCreateMandatePaymentUserError = DisplayableError & {
@@ -48046,6 +51882,14 @@ export type OrderUpdatePayload = {
   userErrors: Array<UserError>;
 };
 
+/** The input fields for package information for the shipping label. Exactly one of custom_package or carrier_package must be provided. */
+export type PackageInfoInput = {
+  /** Carrier-provided package. Provide this to use a standard carrier package. Mutually exclusive with custom_package. */
+  carrierPackage?: InputMaybe<ShippingCarrierPackageInput>;
+  /** Custom package dimensions and weight. Provide this to use a package with custom dimensions. Mutually exclusive with carrier_package. */
+  customPackage?: InputMaybe<ShippingLabelPurchaseCustomPackageInput>;
+};
+
 /**
  * A standalone content page in the online store. Pages display HTML-formatted content for informational pages like "About Us", contact information, or shipping policies.
  *
@@ -48587,6 +52431,8 @@ export type PaymentMandate = Node & {
  */
 export type PaymentMandateResource = {
   __typename?: 'PaymentMandateResource';
+  /** The unique ID of the payment mandate. Matches the corresponding `CustomerPaymentMethod.id` token, so partners can identify which payment method to use for a given mandate scope (e.g., SUBSCRIPTIONS). */
+  id: Scalars['ID']['output'];
   /** The ID of the resource that this payment method was created for. */
   resourceId?: Maybe<Scalars['ID']['output']>;
   /** The resource type that this payment method was created for (e.g., Order, Subscriptions). */
@@ -48694,6 +52540,36 @@ export type PaymentSchedule = Node & {
   /** Remaining balance to be paid or authorized by the customer for this payment schedule. */
   totalBalance: MoneyV2;
 };
+
+/** Return type for `paymentScheduleCapture` mutation. */
+export type PaymentScheduleCapturePayload = {
+  __typename?: 'PaymentScheduleCapturePayload';
+  /** The async job used for charging the payment. */
+  job?: Maybe<Job>;
+  /** The job result for tracking the status of the payment capture. */
+  jobResult?: Maybe<OrderCreateMandatePaymentJobResult>;
+  /** The unique ID for the created payment. */
+  paymentReferenceId?: Maybe<Scalars['String']['output']>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<PaymentScheduleCaptureUserError>;
+};
+
+/** An error that occurs during the execution of `PaymentScheduleCapture`. */
+export type PaymentScheduleCaptureUserError = DisplayableError & {
+  __typename?: 'PaymentScheduleCaptureUserError';
+  /** The error code. */
+  code?: Maybe<PaymentScheduleCaptureUserErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `PaymentScheduleCaptureUserError`. */
+export enum PaymentScheduleCaptureUserErrorCode {
+  /** Errors for capturing a scheduled payment. */
+  PaymentScheduleCaptureErrorCode = 'PAYMENT_SCHEDULE_CAPTURE_ERROR_CODE'
+}
 
 /** An auto-generated type for paginating through multiple PaymentSchedules. */
 export type PaymentScheduleConnection = {
@@ -49285,11 +53161,45 @@ export enum PointOfSaleDevicePaymentSessionStatus {
   Open = 'OPEN'
 }
 
+/** The input fields for selecting a preferred shipping rate by carrier and service codes. */
+export type PreferredRateSelectionInput = {
+  /** The code designating the shipping carrier for the preferred rate. */
+  carrierCode: Scalars['String']['input'];
+  /** The carrier defined service code for the preferred rate. */
+  serviceCode: Scalars['String']['input'];
+};
+
 /** The input fields used to include the line items of a specified fulfillment order that should be marked as prepared for pickup by a customer. */
 export type PreparedFulfillmentOrderLineItemsInput = {
   /** The ID of the fulfillment order. */
   fulfillmentOrderId: Scalars['ID']['input'];
 };
+
+/** Return type for `previewInstall` mutation. */
+export type PreviewInstallPayload = {
+  __typename?: 'PreviewInstallPayload';
+  /** The installed theme. */
+  newTheme?: Maybe<OnlineStoreTheme>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<PreviewInstallUserError>;
+};
+
+/** An error that occurs during the execution of `PreviewInstall`. */
+export type PreviewInstallUserError = DisplayableError & {
+  __typename?: 'PreviewInstallUserError';
+  /** The error code. */
+  code?: Maybe<PreviewInstallUserErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `PreviewInstallUserError`. */
+export enum PreviewInstallUserErrorCode {
+  /** Unexpected internal error happened. */
+  InternalError = 'INTERNAL_ERROR'
+}
 
 /** How to calculate the parent product variant's price while bulk updating variant relationships. */
 export enum PriceCalculationType {
@@ -50915,6 +54825,8 @@ export type Product = HasEvents & HasMetafieldDefinitions & HasMetafields & HasP
    * to this product".
    */
   feedback?: Maybe<ResourceFeedback>;
+  /** The gift card settings for this product. Only available on gift card products. */
+  giftCardSettings?: Maybe<GiftCardProductSettings>;
   /** The [theme template](https://shopify.dev/docs/storefronts/themes/architecture/templates) that's used when customers view the gift card in a store. */
   giftCardTemplateSuffix?: Maybe<Scalars['String']['output']>;
   /**
@@ -53786,10 +57698,17 @@ export type ProductUpdatePayload = {
  *
  * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
  */
-export type ProductVariant = HasEvents & HasMetafieldDefinitions & HasMetafields & HasPublishedTranslations & LegacyInteroperability & Navigable & Node & {
+export type ProductVariant = HasEvents & HasMetafieldDefinitions & HasMetafields & HasPublishedTranslations & LegacyInteroperability & Navigable & Node & Publishable & {
   __typename?: 'ProductVariant';
   /** Whether the product variant is available for sale. */
   availableForSale: Scalars['Boolean']['output'];
+  /**
+   * The number of
+   * [publications](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication)
+   * that a resource is published to, without
+   * [feedback errors](https://shopify.dev/docs/api/admin-graphql/latest/objects/ResourceFeedback).
+   */
+  availablePublicationsCount?: Maybe<Count>;
   /** The value of the barcode associated with the product. */
   barcode?: Maybe<Scalars['String']['output']>;
   /** The compare-at price of the variant in the default shop currency. */
@@ -53855,11 +57774,66 @@ export type ProductVariant = HasEvents & HasMetafieldDefinitions & HasMetafields
   /** A list of the product variant components. */
   productVariantComponents: ProductVariantComponentConnection;
   /**
+   * The total number of
+   * [publications](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication)
+   * that a resource is published to, including publications with
+   * [feedback errors](https://shopify.dev/docs/api/admin-graphql/latest/objects/ResourceFeedback).
+   * To get a count that excludes publications with feedback errors, use `availablePublicationsCount`.
+   * @deprecated Use `resourcePublicationsCount` instead.
+   */
+  publicationCount: Scalars['Int']['output'];
+  /**
+   * Whether the resource is published to a specific channel.
+   * @deprecated Use `publishedOnPublication` instead.
+   */
+  publishedOnChannel: Scalars['Boolean']['output'];
+  /**
+   * Whether the resource is published to a
+   * [channel](https://shopify.dev/docs/api/admin-graphql/latest/objects/Channel).
+   * For example, the resource might be published to the online store channel.
+   * @deprecated Use `publishedOnCurrentPublication` instead.
+   */
+  publishedOnCurrentChannel: Scalars['Boolean']['output'];
+  /**
+   * Whether the resource is published to the app's
+   * [publication](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication).
+   * For example, the resource might be published to the app's online store channel.
+   * @deprecated Use `publishedOnPublication` instead.
+   */
+  publishedOnCurrentPublication: Scalars['Boolean']['output'];
+  /**
+   * Whether the resource is published to a specified
+   * [publication](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication).
+   */
+  publishedOnPublication: Scalars['Boolean']['output'];
+  /**
    * Whether a product variant requires components. The default value is `false`.
    * If `true`, then the product variant can only be purchased as a parent bundle with components and it will be omitted
    * from channels that don't support bundles.
    */
   requiresComponents: Scalars['Boolean']['output'];
+  /**
+   * The list of resources that are published to a
+   * [publication](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication).
+   */
+  resourcePublications: ResourcePublicationConnection;
+  /**
+   * The total number of
+   * [publications](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication)
+   * that a resource is published to, including publications with
+   * [feedback errors](https://shopify.dev/docs/api/admin-graphql/latest/objects/ResourceFeedback).
+   * To get a count that excludes publications with feedback errors, use `availablePublicationsCount`.
+   */
+  resourcePublicationsCount?: Maybe<Count>;
+  /**
+   * The list of resources that are either published or staged to be published to a
+   * [publication](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication).
+   * By default, only publications to `APP` catalog types are returned.
+   * For `Product` and `ProductVariant`, use the `catalogType` argument to retrieve
+   * publications for other catalog types, such as `COMPANY_LOCATION` (B2B) or `MARKET`.
+   * `Collection` only supports publications to `APP` catalog types.
+   */
+  resourcePublicationsV2: ResourcePublicationV2Connection;
   /** List of product options applied to the variant. */
   selectedOptions: Array<SelectedOption>;
   /**
@@ -53906,6 +57880,16 @@ export type ProductVariant = HasEvents & HasMetafieldDefinitions & HasMetafields
   unitPrice?: Maybe<MoneyV2>;
   /** The unit price measurement for the variant. */
   unitPriceMeasurement?: Maybe<UnitPriceMeasurement>;
+  /**
+   * The list of channels that the resource is not published to.
+   * @deprecated Use `unpublishedPublications` instead.
+   */
+  unpublishedChannels: ChannelConnection;
+  /**
+   * The list of [publications](https://shopify.dev/docs/api/admin-graphql/latest/objects/Publication)
+   * that the resource isn't published to.
+   */
+  unpublishedPublications: PublicationConnection;
   /** The date and time (ISO 8601 format) when the product variant was last modified. */
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -54285,6 +58269,221 @@ export type ProductVariantProductVariantComponentsArgs = {
  *
  * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
  */
+export type ProductVariantPublicationCountArgs = {
+  onlyPublished?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantPublishedOnChannelArgs = {
+  channelId: Scalars['ID']['input'];
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantPublishedOnPublicationArgs = {
+  publicationId: Scalars['ID']['input'];
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantResourcePublicationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  onlyPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantResourcePublicationsCountArgs = {
+  onlyPublished?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantResourcePublicationsV2Args = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  catalogType?: InputMaybe<CatalogType>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  onlyPublished?: InputMaybe<Scalars['Boolean']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
 export type ProductVariantSellingPlanGroupsArgs = {
   after?: InputMaybe<Scalars['String']['input']>;
   before?: InputMaybe<Scalars['String']['input']>;
@@ -54326,6 +58525,82 @@ export type ProductVariantSellingPlanGroupsArgs = {
 export type ProductVariantTranslationsArgs = {
   locale: Scalars['String']['input'];
   marketId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantUnpublishedChannelsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * The `ProductVariant` object represents a version of a
+ * [product](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product)
+ * that comes in more than one [option](https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductOption),
+ * such as size or color. For example, if a merchant sells t-shirts with options for size and color, then a small,
+ * blue t-shirt would be one product variant and a large, blue t-shirt would be another.
+ *
+ * Use the `ProductVariant` object to manage the full lifecycle and configuration of a product's variants. Common
+ * use cases for using the `ProductVariant` object include:
+ *
+ * - Tracking inventory for each variant
+ * - Setting unique prices for each variant
+ * - Assigning barcodes and SKUs to connect variants to fulfillment services
+ * - Attaching variant-specific images and media
+ * - Setting delivery and tax requirements
+ * - Supporting product bundles, subscriptions, and selling plans
+ *
+ * A `ProductVariant` is associated with a parent
+ * [`Product`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Product) object.
+ * `ProductVariant` serves as the central link between a product's merchandising configuration, inventory,
+ * pricing, fulfillment, and sales channels within the GraphQL Admin API schema. Each variant
+ * can reference other GraphQL types such as:
+ *
+ * - [`InventoryItem`](https://shopify.dev/docs/api/admin-graphql/latest/objects/InventoryItem): Used for inventory tracking
+ * - [`Image`](https://shopify.dev/docs/api/admin-graphql/latest/objects/Image): Used for variant-specific images
+ * - [`SellingPlanGroup`](https://shopify.dev/docs/api/admin-graphql/latest/objects/SellingPlanGroup): Used for subscriptions and selling plans
+ *
+ * Learn more about [Shopify's product model](https://shopify.dev/docs/apps/build/graphql/migrate/new-product-model/product-model-components).
+ */
+export type ProductVariantUnpublishedPublicationsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 /** The input fields required to append media to a single variant. */
@@ -54659,6 +58934,8 @@ export type ProductVariantSetInput = {
   position?: InputMaybe<Scalars['Int']['input']>;
   /** The price of the variant. */
   price?: InputMaybe<Scalars['Money']['input']>;
+  /** Indicates whether the product variant is created as published or unpublished. This option is only available for new product variants. */
+  published?: InputMaybe<Scalars['Boolean']['input']>;
   /**
    * Whether a product variant requires components. The default value is `false`.
    * If `true`, then the product variant can only be purchased as a parent bundle with components and it will be omitted
@@ -54755,6 +59032,8 @@ export enum ProductVariantsBulkCreateUserErrorCode {
   InvalidInput = 'INVALID_INPUT',
   /** Inventory quantity input exceeds the limit of 50000. Consider using separate `inventorySetQuantities` mutations. */
   InventoryQuantitiesLimitExceeded = 'INVENTORY_QUANTITIES_LIMIT_EXCEEDED',
+  /** Price must be 0 for variants of products with a gift card issuance currency. */
+  LocalCurrencyGiftCardPriceMustBeZero = 'LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO',
   /** Input must be for this product. */
   MustBeForThisProduct = 'MUST_BE_FOR_THIS_PRODUCT',
   /** Variant options are not enough. */
@@ -54847,6 +59126,8 @@ export type ProductVariantsBulkInput = {
   optionValues?: InputMaybe<Array<VariantOptionValueInput>>;
   /** The price of the variant. */
   price?: InputMaybe<Scalars['Money']['input']>;
+  /** Indicates whether the product variant is created as published or unpublished. This option is only available for new product variants. */
+  published?: InputMaybe<Scalars['Boolean']['input']>;
   /** Adjust inventory quantities with deltas. */
   quantityAdjustments?: InputMaybe<Array<InventoryAdjustmentInput>>;
   /**
@@ -54937,6 +59218,8 @@ export enum ProductVariantsBulkUpdateUserErrorCode {
   InvalidValue = 'INVALID_VALUE',
   /** Inventory quantity input exceeds the limit of 50000. Consider using separate `inventorySetQuantities` mutations. */
   InventoryQuantitiesLimitExceeded = 'INVENTORY_QUANTITIES_LIMIT_EXCEEDED',
+  /** Price must be 0 for variants of products with a gift card issuance currency. */
+  LocalCurrencyGiftCardPriceMustBeZero = 'LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO',
   /** Input must be for this product. */
   MustBeForThisProduct = 'MUST_BE_FOR_THIS_PRODUCT',
   /** Mandatory field input field missing. */
@@ -55378,6 +59661,8 @@ export type PublicationUserError = DisplayableError & {
 export enum PublicationUserErrorCode {
   /** The input value is blank. */
   Blank = 'BLANK',
+  /** Products and variants cannot be updated together. */
+  CannotCombineProductsAndVariants = 'CANNOT_COMBINE_PRODUCTS_AND_VARIANTS',
   /** Cannot modify a catalog for an app. */
   CannotModifyAppCatalog = 'CANNOT_MODIFY_APP_CATALOG',
   /** Can't modify a publication that belongs to an app catalog. */
@@ -55394,6 +59679,8 @@ export enum PublicationUserErrorCode {
   InvalidPublishableId = 'INVALID_PUBLISHABLE_ID',
   /** Market does not exist. */
   MarketNotFound = 'MARKET_NOT_FOUND',
+  /** The product is currently being modified. Please try again later. */
+  ProductLockError = 'PRODUCT_LOCK_ERROR',
   /** A product publication cannot be created because the catalog type associated with this publication does not permit publications of this product type. */
   ProductTypeIncompatibleWithCatalogType = 'PRODUCT_TYPE_INCOMPATIBLE_WITH_CATALOG_TYPE',
   /** The publication is currently being modified. Please try again later. */
@@ -55411,7 +59698,11 @@ export enum PublicationUserErrorCode {
   /** Can't perform this action on a publication. */
   UnsupportedPublicationAction = 'UNSUPPORTED_PUBLICATION_ACTION',
   /** A catalog publication can only contain products. */
-  UnsupportedPublishableType = 'UNSUPPORTED_PUBLISHABLE_TYPE'
+  UnsupportedPublishableType = 'UNSUPPORTED_PUBLISHABLE_TYPE',
+  /** Variants in a single operation must belong to the same product. */
+  VariantsBelongToMultipleProducts = 'VARIANTS_BELONG_TO_MULTIPLE_PRODUCTS',
+  /** Variant publishing is not supported for this product type. */
+  VariantPublishingUnsupportedProductType = 'VARIANT_PUBLISHING_UNSUPPORTED_PRODUCT_TYPE'
 }
 
 /**
@@ -56230,12 +60521,12 @@ export type QueryRoot = {
    *
    * - Manage collection publishing across sales channels
    * - Access collection metadata and SEO information
-   * - Work with collection rules and product relationships
+   * - Work with collection conditions and product relationships
    *
-   * A collection can be either a custom ([manual](https://help.shopify.com/manual/products/collections/manual-shopify-collection))
-   * collection where products are manually added, or a smart ([automated](https://help.shopify.com/manual/products/collections/automated-collections))
-   * collection where products are automatically included based on defined rules. Each collection has associated metadata including
-   * title, description, handle, image, and [metafields](https://shopify.dev/docs/apps/build/custom-data/metafields).
+   * A collection determines which products it includes through conditions that automatically include
+   * products that match, and through manual selections of individual products. Each collection has
+   * associated metadata including title, description, handle, image, and
+   * [metafields](https://shopify.dev/docs/apps/build/custom-data/metafields).
    */
   collection?: Maybe<Collection>;
   /**
@@ -56256,7 +60547,16 @@ export type QueryRoot = {
   collectionByHandle?: Maybe<Collection>;
   /** Return a collection by an identifier. */
   collectionByIdentifier?: Maybe<Collection>;
-  /** Lists all rules that can be used to create collections. */
+  /** Lists all metafield definitions that can be used to create collection conditions. */
+  collectionConditionMetafieldDefinitions: Array<CollectionConditionMetafieldDefinitionInterface>;
+  /** Returns the shareable collection sources owned by the given app for the shop. */
+  collectionConditionsSources: CollectionConditionsSourceConnection;
+  /** Returns the apps that publish shareable collection sources for the shop, paginated. */
+  collectionConditionsSourcesByApp: CollectionConditionsSourcesByAppConnection;
+  /**
+   * Lists all rules that can be used to create collections.
+   * @deprecated Use `CollectionSourceInclusionCondition*` and `CollectionSourceExclusionCondition*` types instead.
+   */
   collectionRulesConditions: Array<CollectionRuleConditions>;
   /** Returns a list of the shop's collection saved searches. */
   collectionSavedSearches: SavedSearchConnection;
@@ -56733,6 +61033,8 @@ export type QueryRoot = {
    * Learn more about [creating orders](https://shopify.dev/docs/api/admin-graphql/latest/mutations/ordercreate) and [building order management apps](https://shopify.dev/docs/apps/build/orders-fulfillment).
    */
   order?: Maybe<Order>;
+  /** Returns approved order attribution definitions for the calling app on the current shop. */
+  orderAttributionDefinitions: OrderAttributionDefinitionConnection;
   /** Return an order by an identifier. */
   orderByIdentifier?: Maybe<Order>;
   /** Returns a `OrderEditSession` resource by ID. */
@@ -57113,6 +61415,8 @@ export type QueryRoot = {
   sellingPlanGroups: SellingPlanGroupConnection;
   /** The server pixel configured by the app. */
   serverPixel?: Maybe<ServerPixel>;
+  /** Returns a `ShippingLabel` resource by ID. */
+  shippingLabel?: Maybe<ShippingLabel>;
   /**
    * Returns the Shop resource corresponding to the access token used in the request. The Shop resource contains
    * business and store management settings for the shop.
@@ -57761,6 +62065,27 @@ export type QueryRootCollectionByHandleArgs = {
 /** The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start. */
 export type QueryRootCollectionByIdentifierArgs = {
   identifier: CollectionIdentifierInput;
+};
+
+
+/** The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start. */
+export type QueryRootCollectionConditionsSourcesArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  appId: Scalars['ID']['input'];
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start. */
+export type QueryRootCollectionConditionsSourcesByAppArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -58649,6 +62974,16 @@ export type QueryRootOrderArgs = {
 
 
 /** The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start. */
+export type QueryRootOrderAttributionDefinitionsArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start. */
 export type QueryRootOrderByIdentifierArgs = {
   identifier: OrderIdentifierInput;
 };
@@ -59121,6 +63456,12 @@ export type QueryRootSellingPlanGroupsArgs = {
   query?: InputMaybe<Scalars['String']['input']>;
   reverse?: InputMaybe<Scalars['Boolean']['input']>;
   sortKey?: InputMaybe<SellingPlanGroupSortKeys>;
+};
+
+
+/** The schema's entry-point for queries. This acts as the public, top-level API from which all queries must start. */
+export type QueryRootShippingLabelArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -59992,11 +64333,8 @@ export type RegionsConditionRegionsArgs = {
 
 /** The input fields for a remote Authorize.net customer payment profile. */
 export type RemoteAuthorizeNetCustomerPaymentProfileInput = {
-  /**
-   * The customerPaymentProfileId value from the Authorize.net API. Starting on 2025,
-   * customer_payment_profile_id will become mandatory for all API versions.
-   */
-  customerPaymentProfileId?: InputMaybe<Scalars['String']['input']>;
+  /** The customerPaymentProfileId value from the Authorize.net API. */
+  customerPaymentProfileId: Scalars['String']['input'];
   /** The customerProfileId value from the Authorize.net API. */
   customerProfileId: Scalars['String']['input'];
 };
@@ -60005,22 +64343,16 @@ export type RemoteAuthorizeNetCustomerPaymentProfileInput = {
 export type RemoteBraintreePaymentMethodInput = {
   /** The `customer_id` value from the Braintree API. */
   customerId: Scalars['String']['input'];
-  /**
-   * The `payment_method_token` value from the Braintree API. Starting on 2025,
-   * payment_method_token will become mandatory for all API versions.
-   */
-  paymentMethodToken?: InputMaybe<Scalars['String']['input']>;
+  /** The `payment_method_token` value from the Braintree API. */
+  paymentMethodToken: Scalars['String']['input'];
 };
 
 /** The input fields for a remote stripe payment method. */
 export type RemoteStripePaymentMethodInput = {
   /** The customer_id value from the Stripe API. */
   customerId: Scalars['String']['input'];
-  /**
-   * The payment_method_id value from the Stripe API. Starting on 2025,
-   * payment_method_id will become mandatory for all API versions.
-   */
-  paymentMethodId?: InputMaybe<Scalars['String']['input']>;
+  /** The payment_method_id value from the Stripe API. */
+  paymentMethodId: Scalars['String']['input'];
 };
 
 /** Return type for `removeFromReturn` mutation. */
@@ -63698,6 +68030,73 @@ export enum ShipmentLineItemSortKeys {
   Id = 'ID'
 }
 
+/** The input fields for a carrier defined shipping package that are used to pack a shipment. */
+export type ShippingCarrierPackageInput = {
+  /** Code identifying the carrier supplying the package. */
+  carrierCode: Scalars['String']['input'];
+  /** Code identifying the carrier package type. */
+  carrierPackageCode: Scalars['String']['input'];
+  /** Carrier defined name for the package. */
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/**
+ * The shipping configuration attached to a market. Defines the shipping
+ * options available when a buyer is resolved to that market.
+ */
+export type ShippingConfiguration = {
+  __typename?: 'ShippingConfiguration';
+  /** Whether shipping is enabled for this market. When false, customers in this market won't see any shipping options. */
+  isEnabled: Scalars['Boolean']['output'];
+  /** The shipping options configured for this market. */
+  optionDefinitions: DeliveryOptionDefinitionConnection;
+  /** The number of shipping options in this configuration. */
+  optionDefinitionsCount: Count;
+};
+
+
+/**
+ * The shipping configuration attached to a market. Defines the shipping
+ * options available when a buyer is resolved to that market.
+ */
+export type ShippingConfigurationOptionDefinitionsArgs = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
+  reverse?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/**
+ * The shipping configuration attached to a market. Defines the shipping
+ * options available when a buyer is resolved to that market.
+ */
+export type ShippingConfigurationOptionDefinitionsCountArgs = {
+  active?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** The input fields for creating a market's shipping configuration. */
+export type ShippingConfigurationCreateInput = {
+  /** Whether shipping is enabled for this market. When false, customers in this market won't see shipping options at checkout. */
+  isEnabled: Scalars['Boolean']['input'];
+  /** Shipping options to create for the market. */
+  optionDefinitions?: InputMaybe<Array<DeliveryOptionDefinitionCreateInput>>;
+};
+
+/** The input fields for updating a market's shipping configuration. */
+export type ShippingConfigurationUpdateInput = {
+  /** Whether shipping is enabled for this market. When false, customers in this market won't see shipping options at checkout. Defaults to true when the market has no shipping configuration; otherwise preserves the existing value. */
+  isEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Shipping options to create for this market. */
+  optionDefinitionsToCreate?: InputMaybe<Array<DeliveryOptionDefinitionCreateInput>>;
+  /** The IDs of shipping options to remove. */
+  optionDefinitionsToDelete?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Shipping options to update, matched by ID. */
+  optionDefinitionsToUpdate?: InputMaybe<Array<DeliveryOptionDefinitionUpdateInput>>;
+};
+
 /**
  * The [discount class](https://help.shopify.com/manual/discounts/combining-discounts/discount-combinations)
  * that's used to control how discounts can be combined.
@@ -63705,6 +68104,189 @@ export enum ShipmentLineItemSortKeys {
 export enum ShippingDiscountClass {
   /** Combined as a shipping discount. */
   Shipping = 'SHIPPING'
+}
+
+/** Types of shipping documents. */
+export enum ShippingDocumentType {
+  /** The customs form document for the shipment. */
+  CustomsForm = 'CUSTOMS_FORM',
+  /** The shipping label document for the shipment. */
+  Label = 'LABEL'
+}
+
+/** File format for label. */
+export enum ShippingEnumsFileFormat {
+  /** PDF file format. */
+  Pdf = 'PDF',
+  /** ZPL file format. */
+  Zpl = 'ZPL'
+}
+
+/** The optional shipping label for this fulfillment. */
+export type ShippingLabel = Node & {
+  __typename?: 'ShippingLabel';
+  /** Indicates whether the label is cancellable or not. */
+  cancellable: Scalars['Boolean']['output'];
+  /** A globally-unique ID. */
+  id: Scalars['ID']['output'];
+  /** The location of the shipping origin. This will be null when the shipping origin is unknown. */
+  location?: Maybe<Location>;
+  /** Indicates whether the label was printed or not. */
+  printed: Scalars['Boolean']['output'];
+  /** The documents for a shipping label. */
+  shippingDocuments: Array<ShippingObjectsShippingDocument>;
+  /** Tracking information for the shipping label. */
+  trackingInfo?: Maybe<FulfillmentTrackingInfo>;
+};
+
+/** The input fields for a custom package for label purchase. */
+export type ShippingLabelPurchaseCustomPackageInput = {
+  /** Outside dimensions of the shipping package. */
+  dimensions: ObjectDimensionsInput;
+  /** Type of package. */
+  type?: InputMaybe<ShippingPackageType>;
+  /** The weight of the empty package. */
+  weight: WeightInput;
+};
+
+/** The shipping label purchase processing failure. */
+export type ShippingLabelPurchaseError = DisplayableError & {
+  __typename?: 'ShippingLabelPurchaseError';
+  /** The error code. */
+  code?: Maybe<ShippingLabelPurchaseErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `ShippingLabelPurchaseError`. */
+export enum ShippingLabelPurchaseErrorCode {
+  /** The carrier is not available for this label. Please try another carrier. */
+  CarrierNotAvailable = 'CARRIER_NOT_AVAILABLE',
+  /** We could not reach the shipping carrier. Please try again in a few minutes. */
+  ConnectionError = 'CONNECTION_ERROR',
+  /** The requested shop's shipping account is disabled. Please contact support. */
+  DisabledShippingAccount = 'DISABLED_SHIPPING_ACCOUNT',
+  /** There is another shipping label being purchased for this order. */
+  JobNotEnqueued = 'JOB_NOT_ENQUEUED',
+  /** Kill switch is enabled for this carrier. */
+  KillSwitch = 'KILL_SWITCH',
+  /** A non-recoverable error occurred while purchasing the label. Review the shipment details and try again. */
+  PermanentError = 'PERMANENT_ERROR',
+  /** We are still processing the purchase for this label. */
+  PurchaseInProgress = 'PURCHASE_IN_PROGRESS',
+  /** The shipping label could not be purchased due to invalid information. Please verify the shipping address, package weight and dimensions, and customs details (for international shipments). */
+  PurchaseLabelValidationError = 'PURCHASE_LABEL_VALIDATION_ERROR',
+  /** An error occurred while purchasing the label. Please try again. */
+  TransientError = 'TRANSIENT_ERROR',
+  /** An unknown error occurred while purchasing the label. */
+  UnknownError = 'UNKNOWN_ERROR'
+}
+
+/** The input fields for a shipping label input for purchase. */
+export type ShippingLabelPurchaseInput = {
+  /** The ID of the fulfillment order. */
+  fulfillmentOrderId: Scalars['ID']['input'];
+  /** Whether to notify the customer. */
+  notifyCustomer?: InputMaybe<Scalars['Boolean']['input']>;
+  /** A custom ship-from origin address that overrides the fulfillment order's assigned location for this label. If not provided, the assigned location is used. */
+  originAddress?: InputMaybe<MailingAddressInput>;
+  /** Package information for the shipping label. */
+  packageInfo?: InputMaybe<PackageInfoInput>;
+  /** The preferred carrier and service to use for the shipping label.If not provided, the cheapest rate will be selected. */
+  preferredRateSelection?: InputMaybe<PreferredRateSelectionInput>;
+  /** The datetime when the package is estimated to be shipped. */
+  shippingDatetime: Scalars['DateTime']['input'];
+  /** Total weight of the package that this label will be used to ship,including packaging. */
+  totalWeight?: InputMaybe<WeightInput>;
+};
+
+/** Return type for `shippingLabelPurchase` mutation. */
+export type ShippingLabelPurchasePayload = {
+  __typename?: 'ShippingLabelPurchasePayload';
+  /** The result of the shipping label purchase request. */
+  shippingLabelPurchaseResult?: Maybe<ShippingLabelPurchaseResult>;
+  /** The list of errors that occurred from executing the mutation. */
+  userErrors: Array<ShippingLabelPurchaseUserError>;
+};
+
+/** A result object that tracks the progress of a shipping label purchase request. */
+export type ShippingLabelPurchaseResult = JobResult & Node & {
+  __typename?: 'ShippingLabelPurchaseResult';
+  /** This indicates if the job is still queued or has been run. */
+  done: Scalars['Boolean']['output'];
+  /** Returns any error that occurred during shipping label purchase. */
+  errors: Array<ShippingLabelPurchaseError>;
+  /** A globally-unique ID that's returned when running an asynchronous mutation. */
+  id: Scalars['ID']['output'];
+  /** The shipping labels associated with the purchase request. */
+  shippingLabels: Array<ShippingLabel>;
+  /** The current status of the shipping label purchase result. */
+  status: ShippingLabelPurchaseResultStatus;
+};
+
+/** The status of a shipping label purchase result. */
+export enum ShippingLabelPurchaseResultStatus {
+  /** Purchase is pending. */
+  PendingPurchase = 'PENDING_PURCHASE',
+  /** Purchase succeeded. */
+  Purchased = 'PURCHASED',
+  /** Purchase failed. */
+  PurchaseFailed = 'PURCHASE_FAILED'
+}
+
+/** An error that occurs during the execution of `ShippingLabelPurchase`. */
+export type ShippingLabelPurchaseUserError = DisplayableError & {
+  __typename?: 'ShippingLabelPurchaseUserError';
+  /** The error code. */
+  code?: Maybe<ShippingLabelPurchaseUserErrorCode>;
+  /** The path to the input field that caused the error. */
+  field?: Maybe<Array<Scalars['String']['output']>>;
+  /** The error message. */
+  message: Scalars['String']['output'];
+};
+
+/** Possible error codes that can be returned by `ShippingLabelPurchaseUserError`. */
+export enum ShippingLabelPurchaseUserErrorCode {
+  /** At least 1 item should be fulfilled. */
+  AtLeast_1ItemRequired = 'AT_LEAST_1_ITEM_REQUIRED',
+  /** The selected shipping carrier cannot be purchased through this API. */
+  CarrierNotSupported = 'CARRIER_NOT_SUPPORTED',
+  /** The fulfillment order is not eligible for label purchase. Review the fulfillment order details and try again. */
+  FulfillmentOrderInvalid = 'FULFILLMENT_ORDER_INVALID',
+  /** Package dimensions must be greater than zero. */
+  InvalidPackageDimensions = 'INVALID_PACKAGE_DIMENSIONS',
+  /** Shipping labels may not be purchased at this time. Please try again later. */
+  KillSwitch = 'KILL_SWITCH',
+  /** Missing country of origin. */
+  MissingCountryOfOrigin = 'MISSING_COUNTRY_OF_ORIGIN',
+  /** Missing harmonized system code. */
+  MissingHsCode = 'MISSING_HS_CODE',
+  /** Missing insurance coverage amount. */
+  MissingInsuranceCoverageAmount = 'MISSING_INSURANCE_COVERAGE_AMOUNT',
+  /** Missing insurance coverage currency. */
+  MissingInsuranceCoverageCurrency = 'MISSING_INSURANCE_COVERAGE_CURRENCY',
+  /** Shipping date is required for purchase. */
+  MissingShippingDate = 'MISSING_SHIPPING_DATE',
+  /** Shipping rate selection is required for purchase. */
+  MissingShippingRate = 'MISSING_SHIPPING_RATE',
+  /** The record with the ID used as the input value couldn't be found. */
+  NotFound = 'NOT_FOUND',
+  /** The shipping intent has a phone number that is not fully qualified for the destination address. */
+  PhoneNumberNotFullyQualifiedDestination = 'PHONE_NUMBER_NOT_FULLY_QUALIFIED_DESTINATION',
+  /** The shipping intent has a phone number that is not fully qualified for the origin address. */
+  PhoneNumberNotFullyQualifiedOrigin = 'PHONE_NUMBER_NOT_FULLY_QUALIFIED_ORIGIN',
+  /** The label purchase failed. Please review the shipment details and try again. */
+  PurchaseFailed = 'PURCHASE_FAILED',
+  /** Rates for the shipping label were not found. Please review the shipment details and try again. */
+  RatesNotFound = 'RATES_NOT_FOUND',
+  /** Shipping date has already passed. */
+  ShippingDateInThePast = 'SHIPPING_DATE_IN_THE_PAST',
+  /** Shopify Shipping terms of service have not been accepted. Purchase a shipping label through the Shopify admin first. */
+  TermsOfServiceNotAccepted = 'TERMS_OF_SERVICE_NOT_ACCEPTED',
+  /** Non-zero total weight is required for purchase. */
+  TotalWeightZero = 'TOTAL_WEIGHT_ZERO'
 }
 
 /** The shipping method that customers select for an order. Includes pricing details, carrier information, and any applied discounts or taxes. */
@@ -63828,6 +68410,21 @@ export type ShippingLineSale = Sale & {
   totalDiscountAmountBeforeTaxes: MoneyBag;
   /** The total amount of taxes for the sale. */
   totalTaxAmount: MoneyBag;
+};
+
+/** Represents a shipping document. */
+export type ShippingObjectsShippingDocument = {
+  __typename?: 'ShippingObjectsShippingDocument';
+  /** The type of the shipping document. */
+  documentType: ShippingDocumentType;
+  /** File format of the shipping document. */
+  format?: Maybe<ShippingEnumsFileFormat>;
+  /** The last time the document was printed. */
+  printedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The shipping label associated with the shipping document. */
+  shippingLabelId: Scalars['ID']['output'];
+  /** URL of the shipping document. */
+  url?: Maybe<Scalars['URL']['output']>;
 };
 
 /** Return type for `shippingPackageDelete` mutation. */
@@ -64683,6 +69280,8 @@ export type ShopFeatures = {
   branding: ShopBranding;
   /** Represents the Bundles feature configuration for the shop. */
   bundles: BundlesFeature;
+  /** Whether the buyer experience deposit configuration is enabled. */
+  buyerExperienceDepositEnabled: Scalars['Boolean']['output'];
   /** Whether a shop's online store can have CAPTCHA protection. */
   captcha: Scalars['Boolean']['output'];
   /**
@@ -64697,6 +69296,8 @@ export type ShopFeatures = {
    * @deprecated Delivery profiles are now 100% enabled across Shopify.
    */
   deliveryProfiles: Scalars['Boolean']['output'];
+  /** Whether the direct connection catalog assignment is enabled. */
+  directConnectionCatalogAssignmentEnabled: Scalars['Boolean']['output'];
   /** Whether a shop has access to the Google Analytics dynamic remarketing feature. */
   dynamicRemarketing: Scalars['Boolean']['output'];
   /** Whether a shop can be migrated to use Shopify subscriptions. */
@@ -64738,6 +69339,8 @@ export type ShopFeatures = {
    * or don't have a storefront.
    */
   liveView: Scalars['Boolean']['output'];
+  /** Whether market-driven shipping is enabled for the shop. */
+  marketDrivenShipping: Scalars['Boolean']['output'];
   /**
    * Whether a shop has access to the onboarding visual.
    * @deprecated No longer supported.
@@ -64758,6 +69361,8 @@ export type ShopFeatures = {
   showMetrics: Scalars['Boolean']['output'];
   /** Whether a shop has an online store. */
   storefront: Scalars['Boolean']['output'];
+  /** Whether a shop is eligible for Sub Country Markets. */
+  subCountryMarketsEnabled: Scalars['Boolean']['output'];
   /** Whether a shop is eligible for Unified Markets. */
   unifiedMarkets: Scalars['Boolean']['output'];
   /** Whether a shop is using Shopify Balance. */
@@ -66482,6 +71087,76 @@ export enum ShopifyProtectStatus {
   Protected = 'PROTECTED'
 }
 
+/** Whether a column was explicitly requested in the query or dynamically generated. */
+export enum ShopifyqlColumnOrigin {
+  /** The column was dynamically generated (e.g. a comparison, total, benchmark, or attribution). */
+  Generated = 'GENERATED',
+  /** The column was explicitly requested in the query. */
+  Requested = 'REQUESTED',
+  /** The column origin is unspecified. */
+  Unspecified = 'UNSPECIFIED'
+}
+
+/** Describes how a dynamically generated column relates to the query. */
+export type ShopifyqlDynamicColumnMetadata = {
+  __typename?: 'ShopifyqlDynamicColumnMetadata';
+  /** The names of the dimension columns this column is aggregated (grouped) by. */
+  aggregatedBy: Array<Scalars['String']['output']>;
+  /** What the column is compared against. For benchmark columns, the percentile (e.g. `p50`); for comparison columns, the comparison period or date offset. Interpret based on `type`. */
+  comparisonReference?: Maybe<Scalars['String']['output']>;
+  /** The query column this dynamic column was derived from (e.g. `total_sales`). */
+  originalColumnName?: Maybe<Scalars['String']['output']>;
+  /** The kind of dynamic column. */
+  type: ShopifyqlDynamicColumnType;
+};
+
+/** The kind of dynamically generated column. */
+export enum ShopifyqlDynamicColumnType {
+  /** An attribution column. */
+  Attribution = 'ATTRIBUTION',
+  /** An attribution column with comparison data. */
+  AttributionComparison = 'ATTRIBUTION_COMPARISON',
+  /** An attribution column with comparison and cumulative data. */
+  AttributionComparisonCumulative = 'ATTRIBUTION_COMPARISON_CUMULATIVE',
+  /** An attribution column with comparison data and totals. */
+  AttributionComparisonTotals = 'ATTRIBUTION_COMPARISON_TOTALS',
+  /** An attribution column with cumulative data. */
+  AttributionCumulative = 'ATTRIBUTION_CUMULATIVE',
+  /** An attribution column with percent-change data. */
+  AttributionPercentChange = 'ATTRIBUTION_PERCENT_CHANGE',
+  /** An attribution column with totals. */
+  AttributionTotals = 'ATTRIBUTION_TOTALS',
+  /** A benchmark data column. */
+  Benchmarks = 'BENCHMARKS',
+  /** A benchmark column with totals. */
+  BenchmarkTotals = 'BENCHMARK_TOTALS',
+  /** A comparison data column (the comparison period). */
+  Comparison = 'COMPARISON',
+  /** A comparison column with cumulative data. */
+  ComparisonCumulative = 'COMPARISON_CUMULATIVE',
+  /** A comparison column with totals. */
+  ComparisonTotals = 'COMPARISON_TOTALS',
+  /** A cumulative column. */
+  Cumulative = 'CUMULATIVE',
+  /** A percent-change column. */
+  PercentChange = 'PERCENT_CHANGE',
+  /** A rollout results column. */
+  RolloutResults = 'ROLLOUT_RESULTS',
+  /** A column with totals. */
+  Totals = 'TOTALS',
+  /** Unspecified dynamic column type. */
+  Unspecified = 'UNSPECIFIED'
+}
+
+/** Localized display text shown in place of a null cell in a ShopifyQL result row. */
+export type ShopifyqlNullCellTranslation = {
+  __typename?: 'ShopifyqlNullCellTranslation';
+  /** The name of the column the translation applies to. */
+  columnName: Scalars['String']['output'];
+  /** The localized text to display in place of the null value. */
+  displayText: Scalars['String']['output'];
+};
+
 /** A response to a ShopifyQL query. */
 export type ShopifyqlQueryResponse = {
   __typename?: 'ShopifyqlQueryResponse';
@@ -66491,11 +71166,24 @@ export type ShopifyqlQueryResponse = {
   tableData?: Maybe<ShopifyqlTableData>;
 };
 
+/** Per-row metadata for a ShopifyQL result, aligned by index with the table's rows. */
+export type ShopifyqlRowMetadata = {
+  __typename?: 'ShopifyqlRowMetadata';
+  /** Localized display text for null cells in this row, by column. */
+  nullCellTranslations: Array<ShopifyqlNullCellTranslation>;
+  /** Raw resource IDs associated with the row, aligned by column index. Each entry is the list of IDs for that column (empty when the cell has none). These are raw ShopifyQL identifiers (numeric IDs, or image URLs for some schemas), not GIDs. */
+  rawResourceIds: Array<Array<Scalars['String']['output']>>;
+  /** Names of the columns whose values were rolled into the top-N "Other" remainder bucket. */
+  topNRemainderColumnNames: Array<Scalars['String']['output']>;
+};
+
 /** The result of a ShopifyQL query. */
 export type ShopifyqlTableData = {
   __typename?: 'ShopifyqlTableData';
   /** The columns of the table. */
   columns: Array<ShopifyqlTableDataColumn>;
+  /** Per-row metadata, aligned by index with `rows`. */
+  rowMetadata: Array<ShopifyqlRowMetadata>;
   /** The rows of the table. */
   rows: Scalars['JSON']['output'];
 };
@@ -66503,12 +71191,18 @@ export type ShopifyqlTableData = {
 /** Represents a column in a ShopifyQL query response. */
 export type ShopifyqlTableDataColumn = {
   __typename?: 'ShopifyqlTableDataColumn';
+  /** Whether the column was explicitly requested in the query or dynamically generated. */
+  columnOrigin: ShopifyqlColumnOrigin;
   /** The data type of the column. */
   dataType: ColumnDataType;
   /** The human-readable display name of the column. */
   displayName: Scalars['String']['output'];
+  /** Metadata describing how a dynamic column was generated (comparison, totals, benchmark, attribution, etc.). Null for non-dynamic columns. */
+  dynamicColumnMetadata?: Maybe<ShopifyqlDynamicColumnMetadata>;
   /** The name of the column. */
   name: Scalars['String']['output'];
+  /** A shortened display name for the column, suitable for compact UI such as metric tiles. */
+  shortDisplayName?: Maybe<Scalars['String']['output']>;
   /** The sub type of an array column. */
   subType?: Maybe<ColumnDataType>;
 };
@@ -67089,6 +71783,8 @@ export type StandardMetaobjectDefinitionFieldTemplate = {
 /** Standard metaobject definition templates provide preset configurations to create metaobject definitions. */
 export type StandardMetaobjectDefinitionTemplate = {
   __typename?: 'StandardMetaobjectDefinitionTemplate';
+  /** Access configuration for the standard metaobject definition template. */
+  access: MetaobjectAccess;
   /** The administrative description. */
   description?: Maybe<Scalars['String']['output']>;
   /** The key of a field to reference as the display name for each object. */
@@ -67521,6 +72217,26 @@ export type StringEdge = {
   node: Scalars['String']['output'];
 };
 
+/** Stable identifier for why a collection cannot be referenced as a sub-collection target. */
+export enum SubCollectionIneligibleReason {
+  /** The referenced collection itself owns a sub-collection source (chains of depth > 1 are not supported). */
+  ChainReference = 'CHAIN_REFERENCE',
+  /** The referenced collection id does not parse as a positive integer or does not exist in the shop. */
+  InvalidCollectionReference = 'INVALID_COLLECTION_REFERENCE',
+  /** The referenced collection is one of the source's owning collections (a source cannot reference itself). */
+  SelfReference = 'SELF_REFERENCE'
+}
+
+/** The actor who initiated a subscription action. */
+export enum SubscriptionActor {
+  /** The subscription action was initiated by a customer. */
+  Customer = 'CUSTOMER',
+  /** The subscription action was initiated by a merchant. */
+  Merchant = 'MERCHANT',
+  /** The subscription action was initiated by a partner. */
+  Partner = 'PARTNER'
+}
+
 /** Represents an applied code discount. */
 export type SubscriptionAppliedCodeDiscount = {
   __typename?: 'SubscriptionAppliedCodeDiscount';
@@ -67838,6 +72554,8 @@ export type SubscriptionBillingAttemptGenericError = SubscriptionBillingAttemptP
 
 /** The input fields required to complete a subscription billing attempt. */
 export type SubscriptionBillingAttemptInput = {
+  /** The actor who initiated a subscription action. */
+  actor?: InputMaybe<SubscriptionActor>;
   /**
    * Select the specific billing cycle to be billed.
    * Default to bill the current billing cycle if not specified.
@@ -68729,6 +73447,8 @@ export type SubscriptionContractActivatePayload = {
 
 /** The input fields required to create a Subscription Contract. */
 export type SubscriptionContractAtomicCreateInput = {
+  /** The actor who initiated a subscription action. */
+  actor?: InputMaybe<SubscriptionActor>;
   /** The attributes used as input for the Subscription Draft. */
   contract: SubscriptionDraftInput;
   /** The currency used for the subscription contract. */
@@ -68847,6 +73567,8 @@ export type SubscriptionContractConnection = {
 
 /** The input fields required to create a Subscription Contract. */
 export type SubscriptionContractCreateInput = {
+  /** The actor who initiated a subscription action. */
+  actor?: InputMaybe<SubscriptionActor>;
   /** The attributes used as input for the Subscription Draft. */
   contract: SubscriptionDraftInput;
   /** The currency used for the subscription contract. */
@@ -70850,6 +75572,13 @@ export enum TaxPartnerState {
   /** App is configured, but not used for tax calculations. */
   Ready = 'READY'
 }
+
+/** Tax settings for a customer. */
+export type TaxSettings = {
+  __typename?: 'TaxSettings';
+  /** The customer's tax ID. */
+  taxId?: Maybe<Scalars['String']['output']>;
+};
 
 /** Return type for `taxSummaryCreate` mutation. */
 export type TaxSummaryCreatePayload = {
@@ -72987,6 +77716,8 @@ export enum WebhookSubscriptionTopic {
   CustomersPurchasingSummary = 'CUSTOMERS_PURCHASING_SUMMARY',
   /** The webhook topic for `customers/update` events. Occurs whenever a customer is updated. Requires the `read_customers` scope. */
   CustomersUpdate = 'CUSTOMERS_UPDATE',
+  /** The webhook topic for `customers_whats_app_marketing_consent/update` events. Occurs whenever a customer's WhatsApp marketing consent is updated. Requires the `read_customers` scope. */
+  CustomersWhatsAppMarketingConsentUpdate = 'CUSTOMERS_WHATS_APP_MARKETING_CONSENT_UPDATE',
   /** The webhook topic for `customer_account_settings/update` events. Triggers when merchants change customer account setting. */
   CustomerAccountSettingsUpdate = 'CUSTOMER_ACCOUNT_SETTINGS_UPDATE',
   /** The webhook topic for `customer_groups/create` events. Occurs whenever a customer saved search is created. Requires the `read_customers` scope. */
@@ -73177,6 +77908,8 @@ export enum WebhookSubscriptionTopic {
   InventoryTransfersReadyToShip = 'INVENTORY_TRANSFERS_READY_TO_SHIP',
   /** The webhook topic for `inventory_transfers/remove_items` events. Occurs any time items are removed from a transfer. Requires the `read_inventory_transfers` scope. */
   InventoryTransfersRemoveItems = 'INVENTORY_TRANSFERS_REMOVE_ITEMS',
+  /** The webhook topic for `inventory_transfers/updated` events. Triggers when a shipment belonging to the transfer is created, edited, or removed. Re-fetch the transfer to get the latest state. Requires the `read_inventory_transfers` scope. */
+  InventoryTransfersUpdated = 'INVENTORY_TRANSFERS_UPDATED',
   /** The webhook topic for `inventory_transfers/update_item_quantities` events. Occurs whenever the quantity of transfer line items changes. Requires the `read_inventory_transfers` scope. */
   InventoryTransfersUpdateItemQuantities = 'INVENTORY_TRANSFERS_UPDATE_ITEM_QUANTITIES',
   /** The webhook topic for `locales/create` events. Occurs whenever a shop locale is created Requires the `read_locales` scope. */
